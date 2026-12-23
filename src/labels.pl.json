@@ -1,0 +1,22 @@
+{
+  "Orders a second, 1 CPU": "Zamówienia na sekundę, 1 procesor",
+  "Orders a second, a quarter of a CPU": "Zamówienia na sekundę, ćwierć procesora",
+  "CPU time for one order": "Czas procesora na jedno zamówienie",
+  "Answer to an order at 200/s, median": "Odpowiedź na zamówienie przy 200/s, mediana",
+  "Answer to an order at 200/s, 99th percentile": "Odpowiedź na zamówienie przy 200/s, 99. percentyl",
+  "CPU time for one order at 200/s": "Czas procesora na zamówienie przy 200/s",
+  "GET /stock at 1000/s, median": "GET /stock przy 1000/s, mediana",
+  "GET /stock at 1000/s, 99th percentile": "GET /stock przy 1000/s, 99. percentyl",
+  "CPU time for one GET": "Czas procesora na jedno GET",
+  "Peak memory under load": "Najwięcej pamięci pod obciążeniem",
+  "Memory when idle": "Pamięć w spoczynku",
+  "From start to the first answer": "Od startu do pierwszej odpowiedzi",
+  "Image size": "Rozmiar obrazu",
+  "more is better": "więcej znaczy lepiej",
+  "less is better": "mniej znaczy lepiej",
+  "before": "przedtem",
+  "after": "teraz",
+  "Throughput, CPU time and memory": "Przepustowość, czas procesora i pamięć",
+  "Median of {runs} runs, in brackets the lowest and the highest. {cpu}, {date}, raw data in {file}.": "Mediana z {runs} przebiegów, w nawiasie najniższy i najwyższy wynik. {cpu}, {date}, surowe dane w {file}.",
+  "Medians, raw data in {before} and {file}.": "Mediany, surowe dane w {before} i {file}."
+}

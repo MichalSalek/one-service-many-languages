@@ -9,7 +9,7 @@ interface Results {
   date: string
   machine: { cpu: string; threads: number; memoryGB: number; kernel: string }
   implementations: Record<string, { commit: string; imageMB: number }>
-  runs: { scenario: string; implementation: string; result: Record<string, number> }[]
+  runs: { scenario: string; implementation: string; run: number; result: Record<string, number> }[]
 }
 
 const root = new URL('../', import.meta.url)
@@ -33,9 +33,21 @@ function measured(implementation: string, scenario: string, key: string, from = 
   return { median: median(values), low: Math.min(...values), high: Math.max(...values) }
 }
 
-type Text = Record<'en' | 'pl', string>
+type Language = 'en' | 'pl'
+const polish = JSON.parse(readFileSync(new URL('labels.pl.json', import.meta.url), 'utf8')) as Record<string, string>
+
+/** The text itself in English, its translation in Polish; {names} are filled in. */
+function say(language: Language, text: string, values: Record<string, string | number> = {}): string {
+  const translated = language === 'en' ? text : polish[text]
+  if (!translated) throw new Error(`labels.pl.json has no "${text}"`)
+  return translated.replace(/\{(\w+)\}/g, (_, name: string) => String(values[name]))
+}
+const number = (language: Language, value: number, digits: number) =>
+  language === 'en' ? value.toFixed(digits) : value.toFixed(digits).replace('.', ',')
+const link = (file: string) => `[${file}](${file})`
+
 interface Row {
-  label: Text
+  label: string
   scenario?: string
   key?: string
   digits: number
@@ -45,7 +57,7 @@ interface Row {
 
 const rows: Row[] = [
   {
-    label: { en: 'Orders a second, 1 CPU', pl: 'Zamówienia na sekundę, 1 procesor' },
+    label: 'Orders a second, 1 CPU',
     scenario: 'drain',
     key: 'perSecond',
     digits: 0,
@@ -53,7 +65,7 @@ const rows: Row[] = [
     higherIsBetter: true,
   },
   {
-    label: { en: 'Orders a second, a quarter of a CPU', pl: 'Zamówienia na sekundę, ćwierć procesora' },
+    label: 'Orders a second, a quarter of a CPU',
     scenario: 'drain-quarter',
     key: 'perSecond',
     digits: 0,
@@ -61,104 +73,99 @@ const rows: Row[] = [
     higherIsBetter: true,
   },
   {
-    label: { en: 'CPU time for one order', pl: 'Czas procesora na jedno zamówienie' },
+    label: 'CPU time for one order',
     scenario: 'drain',
     key: 'cpuMsPerOrder',
     digits: 2,
     unit: ' ms',
   },
   {
-    label: { en: 'Answer to an order at 200/s, median', pl: 'Odpowiedź na zamówienie przy 200/s, mediana' },
+    label: 'Answer to an order at 200/s, median',
     scenario: 'steady',
     key: 'p50Ms',
     digits: 0,
     unit: ' ms',
   },
   {
-    label: {
-      en: 'Answer to an order at 200/s, 99th percentile',
-      pl: 'Odpowiedź na zamówienie przy 200/s, 99. percentyl',
-    },
+    label: 'Answer to an order at 200/s, 99th percentile',
     scenario: 'steady',
     key: 'p99Ms',
     digits: 0,
     unit: ' ms',
   },
   {
-    label: { en: 'CPU time for one order at 200/s', pl: 'Czas procesora na zamówienie przy 200/s' },
+    label: 'CPU time for one order at 200/s',
     scenario: 'steady',
     key: 'cpuMsPerRequest',
     digits: 2,
     unit: ' ms',
   },
   {
-    label: { en: 'GET /stock at 1000/s, median', pl: 'GET /stock przy 1000/s, mediana' },
+    label: 'GET /stock at 1000/s, median',
     scenario: 'http',
     key: 'p50Ms',
     digits: 1,
     unit: ' ms',
   },
   {
-    label: { en: 'GET /stock at 1000/s, 99th percentile', pl: 'GET /stock przy 1000/s, 99. percentyl' },
+    label: 'GET /stock at 1000/s, 99th percentile',
     scenario: 'http',
     key: 'p99Ms',
     digits: 1,
     unit: ' ms',
   },
   {
-    label: { en: 'CPU time for one GET', pl: 'Czas procesora na jedno GET' },
+    label: 'CPU time for one GET',
     scenario: 'http',
     key: 'cpuMsPerRequest',
     digits: 2,
     unit: ' ms',
   },
   {
-    label: { en: 'Peak memory under load', pl: 'Najwięcej pamięci pod obciążeniem' },
+    label: 'Peak memory under load',
     scenario: 'drain',
     key: 'peakMemoryMB',
     digits: 0,
     unit: ' MB',
   },
   {
-    label: { en: 'Memory when idle', pl: 'Pamięć w spoczynku' },
+    label: 'Memory when idle',
     scenario: 'start',
     key: 'idleMemoryMB',
     digits: 0,
     unit: ' MB',
   },
   {
-    label: { en: 'From start to the first answer', pl: 'Od startu do pierwszej odpowiedzi' },
+    label: 'From start to the first answer',
     scenario: 'start',
     key: 'answersAfterMs',
     digits: 0,
     unit: ' ms',
   },
-  { label: { en: 'Image size', pl: 'Rozmiar obrazu' }, digits: 0, unit: ' MB' },
+  { label: 'Image size', digits: 0, unit: ' MB' },
 ]
 
-function table(language: 'en' | 'pl'): string {
-  const number = (n: number, digits: number) => {
-    const text = n.toFixed(digits)
-    return language === 'pl' ? text.replace('.', ',') : text
-  }
+function table(language: Language): string {
   const cell = (id: string, row: Row) => {
-    if (!row.scenario) return `${number(results.implementations[id]!.imageMB, row.digits)}${row.unit}`
+    if (!row.scenario) return `${number(language, results.implementations[id]!.imageMB, row.digits)}${row.unit}`
     const m = measured(id, row.scenario, row.key!)
-    return `**${number(m.median, row.digits)}${row.unit}** (${number(m.low, row.digits)}-${number(m.high, row.digits)})`
+    const [middle, low, high] = [m.median, m.low, m.high].map((n) => number(language, n, row.digits))
+    return `**${middle}${row.unit}** (${low}-${high})`
   }
   return [
     `| | ${implementations.map((i) => i.title).join(' | ')} |`,
     `| --- | ${implementations.map(() => '---:').join(' | ')} |`,
-    ...rows.map((row) => `| ${row.label[language]} | ${implementations.map((i) => cell(i.id, row)).join(' | ')} |`),
+    ...rows.map(
+      (row) => `| ${say(language, row.label)} | ${implementations.map((i) => cell(i.id, row)).join(' | ')} |`,
+    ),
   ].join('\n')
 }
 
 // Bars that show each implementation as a share of the largest value in the row.
-function chart(language: 'en' | 'pl'): string {
+function chart(language: Language): string {
   const shown = rows.filter(
     (r) => ['perSecond', 'cpuMsPerOrder', 'peakMemoryMB'].includes(r.key ?? '') && r.scenario === 'drain',
   )
-  const better = { en: ['more is better', 'less is better'], pl: ['więcej znaczy lepiej', 'mniej znaczy lepiej'] }
   const colours = ['#8B62E8', '#0E9F8E', '#E07A1F', '#3B82D6']
   const width = 760
   const bar = 18
@@ -169,16 +176,15 @@ function chart(language: 'en' | 'pl'): string {
   for (const row of shown) {
     const most = Math.max(...implementations.map((i) => value(i.id, row)))
     parts.push(
-      `<text x="0" y="${y}"><tspan class="label">${row.label[language]}</tspan><tspan dx="10" class="hint">${better[language][row.higherIsBetter ? 0 : 1]}</tspan></text>`,
+      `<text x="0" y="${y}"><tspan class="label">${say(language, row.label)}</tspan><tspan dx="10" class="hint">${say(language, row.higherIsBetter ? 'more is better' : 'less is better')}</tspan></text>`,
     )
     y += 10
     for (const [n, i] of implementations.entries()) {
       const v = value(i.id, row)
       const length = Math.max(2, (v / most) * (width - 170))
-      const text = language === 'pl' ? v.toFixed(row.digits).replace('.', ',') : v.toFixed(row.digits)
       parts.push(
         `<rect x="0" y="${y}" width="${length.toFixed(1)}" height="${bar}" rx="3" fill="${colours[n]}"/>`,
-        `<text x="${(length + 8).toFixed(1)}" y="${y + 14}">${i.title}, ${text}${row.unit}</text>`,
+        `<text x="${(length + 8).toFixed(1)}" y="${y + 14}">${i.title}, ${number(language, v, row.digits)}${row.unit}</text>`,
       )
       y += step
     }
@@ -192,35 +198,26 @@ ${parts.join('\n')}
 `
 }
 
-const source = {
-  en: `Median of ${results.runs.filter((r) => r.scenario === 'drain').length / implementations.length} runs, in brackets the lowest and the highest. ${results.machine.cpu}, ${results.date.slice(0, 10)}, raw data in [${path}](${path}).`,
-  pl: `Mediana z ${results.runs.filter((r) => r.scenario === 'drain').length / implementations.length} przebiegów, w nawiasie najniższy i najwyższy wynik. ${results.machine.cpu}, ${results.date.slice(0, 10)}, surowe dane w [${path}](${path}).`,
-}
 // The runs before and after the relay stopped waiting for its next poll.
 const BEFORE = 'results/2026-12-23-1433.json'
 const before = JSON.parse(readFileSync(new URL(BEFORE, root), 'utf8')) as Results
 
-function relayTable(language: 'en' | 'pl'): string {
+function relayTable(language: Language): string {
   const wanted = rows.filter((r) => r.scenario === 'steady')
-  const header = { en: ['before', 'after'], pl: ['przedtem', 'teraz'] }[language]
+  const header = [say(language, 'before'), say(language, 'after')]
   const columns = implementations.filter((i) => before.runs.some((r) => r.implementation === i.id))
   const cell = (from: Results, id: string, row: Row) => {
     const { median } = measured(id, row.scenario!, row.key!, from)
-    return `${language === 'pl' ? median.toFixed(row.digits).replace('.', ',') : median.toFixed(row.digits)}${row.unit}`
+    return `${number(language, median, row.digits)}${row.unit}`
   }
   return [
     `| | ${columns.flatMap((i) => header.map((h) => `${i.title}, ${h}`)).join(' | ')} |`,
     `| --- | ${columns.flatMap(() => ['---:', '---:']).join(' | ')} |`,
     ...wanted.map(
       (row) =>
-        `| ${row.label[language]} | ${columns.flatMap((i) => [cell(before, i.id, row), cell(results, i.id, row)]).join(' | ')} |`,
+        `| ${say(language, row.label)} | ${columns.flatMap((i) => [cell(before, i.id, row), cell(results, i.id, row)]).join(' | ')} |`,
     ),
   ].join('\n')
-}
-
-const relaySource = {
-  en: `Medians, raw data in [${BEFORE}](${BEFORE}) and [${path}](${path}).`,
-  pl: `Mediany, surowe dane w [${BEFORE}](${BEFORE}) i [${path}](${path}).`,
 }
 
 /** Puts text between two markers of a README. */
@@ -236,11 +233,29 @@ for (const [file, language] of [
   ['README.pl.md', 'pl'],
 ] as const) {
   const url = new URL(file, root)
-  const alt = language === 'en' ? 'Throughput, CPU time and memory' : 'Przepustowość, czas procesora i pamięć'
   const chartFile = `results/chart.${language}.svg`
+  const runs = Math.max(...results.runs.map((r) => r.run))
+  const source = say(
+    language,
+    'Median of {runs} runs, in brackets the lowest and the highest. {cpu}, {date}, raw data in {file}.',
+    {
+      runs,
+      cpu: results.machine.cpu,
+      date: results.date.slice(0, 10),
+      file: link(path),
+    },
+  )
+  const relaySource = say(language, 'Medians, raw data in {before} and {file}.', {
+    before: link(BEFORE),
+    file: link(path),
+  })
   let text = readFileSync(url, 'utf8')
-  text = fill(text, 'results', `![${alt}](${chartFile})\n\n${table(language)}\n\n${source[language]}`)
-  text = fill(text, 'relay', path === BEFORE ? '' : `${relayTable(language)}\n\n${relaySource[language]}`)
+  text = fill(
+    text,
+    'results',
+    `![${say(language, 'Throughput, CPU time and memory')}](${chartFile})\n\n${table(language)}\n\n${source}`,
+  )
+  text = fill(text, 'relay', path === BEFORE ? '' : `${relayTable(language)}\n\n${relaySource}`)
   writeFileSync(url, text)
   writeFileSync(new URL(chartFile, root), chart(language))
 }
