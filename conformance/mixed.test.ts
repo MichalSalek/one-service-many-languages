@@ -68,16 +68,21 @@ describe(`${first.title} and ${second.title} as one service`, () => {
   })
 
   it('6.2 never wait for each other in a circle', async () => {
-    // Sorted by a locale, a_b comes before a-b; sorted by bytes, after it. Two sides that disagree
+    // Sorted by a locale, a_b comes before a-b; sorted by bytes, after it. The second pair is in one
+    // order as UTF-8 and in the other as the UTF-16 of a JavaScript string. Two sides that disagree
     // about the order would lock the rows crosswise.
-    await setStock('a_b', 1000)
-    await setStock('a-b', 1000)
-    const orders = Array.from({ length: 400 }, (_, n) =>
-      n % 2 ? placed(line('a-b'), line('a_b')) : placed(line('a_b'), line('a-b')),
-    )
+    const pairs = [
+      ['a_b', 'a-b'],
+      ['\uff01', '\u{1f600}'],
+    ] as const
+    for (const sku of pairs.flat()) await setStock(sku, 1000)
+    const orders = Array.from({ length: 800 }, (_, n) => {
+      const [one, other] = pairs[n % 4 < 2 ? 0 : 1]
+      return n % 2 ? placed(line(one), line(other)) : placed(line(other), line(one))
+    })
     await platform.send(...orders)
     await platform.answered(orders)
-    assert.deepEqual(decisions(orders), { 'InventoryReserved@1': 400 })
+    assert.deepEqual(decisions(orders), { 'InventoryReserved@1': 800 })
     const { rows } = await stack.db.query(
       'SELECT deadlocks::int FROM pg_stat_database WHERE datname = current_database()',
     )

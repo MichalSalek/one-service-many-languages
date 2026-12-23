@@ -26,6 +26,9 @@ database does too and the consumer has joined its group.
 2.7 `GET /docs-json` returns an OpenAPI document.
 2.8 `GET /metrics` counts requests by route template, never by path.
 
+Not specified: a path with a trailing slash, a double slash or capital letters, and a compressed body.
+The frameworks differ there, and no client of the platform sends one.
+
 ## 3. Messages
 
 3.1 Accepted: unknown fields whatever is in them, a malformed `traceparent`, whole numbers written as `1.0` or `1e3`, a
