@@ -8,7 +8,7 @@ import { implementations } from './implementations.ts'
 interface Results {
   date: string
   machine: { cpu: string; threads: number; memoryGB: number; kernel: string }
-  implementations: Record<string, { commit: string; imageMB: number }>
+  implementations: Record<string, { commit: string; layersMB: number }>
   runs: { scenario: string; implementation: string; run: number; result: Record<string, number> }[]
 }
 
@@ -19,6 +19,14 @@ const newest = readdirSync(new URL('results/', root))
   .at(-1)
 const path = process.argv[2] ?? `results/${newest}`
 const results = JSON.parse(readFileSync(new URL(path, root), 'utf8')) as Results
+
+// The file grows while a measurement runs. Half of one must not reach the READMEs.
+const RUNS = Math.max(...results.runs.map((r) => r.run))
+for (const scenario of ['steady', 'drain', 'drain-quarter', 'http', 'start'])
+  for (const { id } of implementations) {
+    const n = results.runs.filter((r) => r.scenario === scenario && r.implementation === id).length
+    if (n !== RUNS) throw new Error(`${path} has ${n} of ${RUNS} runs of ${scenario} for ${id}`)
+  }
 
 const median = (values: number[]) => {
   const sorted = values.toSorted((a, b) => a - b)
@@ -73,49 +81,49 @@ const rows: Row[] = [
     higherIsBetter: true,
   },
   {
-    label: 'CPU time for one order',
+    label: 'CPU time per order at full load',
     scenario: 'drain',
     key: 'cpuMsPerOrder',
     digits: 2,
     unit: ' ms',
   },
   {
-    label: 'Answer to an order at 200/s, median',
+    label: 'Time to answer an order at 200 orders/s, median',
     scenario: 'steady',
     key: 'p50Ms',
     digits: 0,
     unit: ' ms',
   },
   {
-    label: 'Answer to an order at 200/s, 99th percentile',
+    label: 'Time to answer an order at 200 orders/s, 99th percentile',
     scenario: 'steady',
     key: 'p99Ms',
     digits: 0,
     unit: ' ms',
   },
   {
-    label: 'CPU time for one order at 200/s',
+    label: 'CPU time per order at 200 orders/s',
     scenario: 'steady',
     key: 'cpuMsPerRequest',
     digits: 2,
     unit: ' ms',
   },
   {
-    label: 'GET /stock at 1000/s, median',
+    label: 'Time to answer GET /stock at 1000 requests/s, median',
     scenario: 'http',
     key: 'p50Ms',
     digits: 1,
     unit: ' ms',
   },
   {
-    label: 'GET /stock at 1000/s, 99th percentile',
+    label: 'Time to answer GET /stock at 1000 requests/s, 99th percentile',
     scenario: 'http',
     key: 'p99Ms',
     digits: 1,
     unit: ' ms',
   },
   {
-    label: 'CPU time for one GET',
+    label: 'CPU time per GET',
     scenario: 'http',
     key: 'cpuMsPerRequest',
     digits: 2,
@@ -126,17 +134,17 @@ const rows: Row[] = [
     scenario: 'drain',
     key: 'peakMemoryMB',
     digits: 0,
-    unit: ' MB',
+    unit: ' MiB',
   },
   {
     label: 'Memory when idle',
     scenario: 'start',
     key: 'idleMemoryMB',
     digits: 0,
-    unit: ' MB',
+    unit: ' MiB',
   },
   {
-    label: 'From start to the first answer',
+    label: 'Time from docker start to the first answer',
     scenario: 'start',
     key: 'answersAfterMs',
     digits: 0,
@@ -147,7 +155,7 @@ const rows: Row[] = [
 
 function table(language: Language): string {
   const cell = (id: string, row: Row) => {
-    if (!row.scenario) return `${number(language, results.implementations[id]!.imageMB, row.digits)}${row.unit}`
+    if (!row.scenario) return `${number(language, results.implementations[id]!.layersMB, row.digits)}${row.unit}`
     const m = measured(id, row.scenario, row.key!)
     const [middle, low, high] = [m.median, m.low, m.high].map((n) => number(language, n, row.digits))
     return `**${middle}${row.unit}** (${low}-${high})`
@@ -234,12 +242,11 @@ for (const [file, language] of [
 ] as const) {
   const url = new URL(file, root)
   const chartFile = `results/chart.${language}.svg`
-  const runs = Math.max(...results.runs.map((r) => r.run))
   const source = say(
     language,
     'Median of {runs} runs, in brackets the lowest and the highest. {cpu}, {date}, raw data in {file}.',
     {
-      runs,
+      runs: RUNS,
       cpu: results.machine.cpu,
       date: results.date.slice(0, 10),
       file: link(path),
@@ -255,7 +262,13 @@ for (const [file, language] of [
     'results',
     `![${say(language, 'Throughput, CPU time and memory')}](${chartFile})\n\n${table(language)}\n\n${source}`,
   )
-  text = fill(text, 'relay', path === BEFORE ? '' : `${relayTable(language)}\n\n${relaySource}`)
+  text = fill(
+    text,
+    'relay',
+    path === BEFORE
+      ? say(language, 'The measurement after this change is still to come.')
+      : `${relayTable(language)}\n\n${relaySource}`,
+  )
   writeFileSync(url, text)
   writeFileSync(new URL(chartFile, root), chart(language))
 }

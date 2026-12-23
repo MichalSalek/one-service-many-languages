@@ -1,5 +1,6 @@
 {
   "date": "2026-12-23T14:33:10.950Z",
+  "note": "layersMB was added on the same day from the same images: the sum of their layers in docker history. imageMB is the size in docker image inspect, which on this machine counts the compressed copy as well.",
   "machine": {
     "cpu": "AMD Ryzen 9 5950X 16-Core Processor",
     "threads": 16,
@@ -21,11 +22,13 @@
   "implementations": {
     "typescript": {
       "commit": "989f5a3d6b9d8b86a184aeb6e652bd3648b47de9",
-      "imageMB": 566.802675
+      "imageMB": 566.802675,
+      "layersMB": 444.3
     },
     "go": {
       "commit": "a2875c8f97483126ef1258be436d2352de8e32b7",
-      "imageMB": 40.284757
+      "imageMB": 40.284757,
+      "layersMB": 30.5
     }
   },
   "scenarios": [

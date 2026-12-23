@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs'
 import { after, before, describe, it } from 'node:test'
 import { until } from '../src/docker.ts'
 import { implementation } from '../src/implementations.ts'
-import { type Envelope, event, line, partitionOf, placed, Platform } from '../src/platform.ts'
+import { type Envelope, event, line, PARTITIONS, partitionOf, placed, Platform } from '../src/platform.ts'
 import { describeSchema } from '../src/schema.ts'
 import { type Service, Stack } from '../src/stack.ts'
 
@@ -278,6 +278,11 @@ describe('reservations', () => {
     await platform.answered(orders)
     assert.equal(count(orders, 'InventoryReserved@1'), 200)
     assert.deepEqual([await stockOf('pair-a'), await stockOf('pair-b')], [800, 800])
+    // A deadlock is retried and would not show in the result.
+    const { rows } = await stack.db.query(
+      'SELECT deadlocks::int FROM pg_stat_database WHERE datname = current_database()',
+    )
+    assert.equal(rows[0].deadlocks, 0)
   })
   it('4.4 applies a message once, however often it is delivered', async () => {
     await setStock('repeated', 10)
@@ -336,15 +341,25 @@ describe('trouble', () => {
   })
   it('5.2 finishes its work when it is told to stop, and the next instance goes on', async () => {
     await setStock('restart', 1000)
-    const orders = Array.from({ length: 300 }, () => placed(line('restart')))
-    await platform.send(...orders)
-    assert.equal(await service.stop(), 0, 'exit code')
+    const orders = Array.from({ length: 600 }, () => placed(line('restart')))
+    await platform.send(...orders.slice(0, 300))
+    const stopped = service.stop()
+    await platform.send(...orders.slice(300))
+    assert.equal(await stopped, 0, 'exit code')
     const { rows } = await stack.db.query('SELECT count(*)::int AS n FROM outbox_event WHERE published_at IS NULL')
     assert.equal(rows[0].n, 0, 'events left in the outbox')
     service = await stack.service(subject)
     await service.ready()
     await platform.answered(orders)
-    assert.equal(await stockOf('restart'), 700)
+    // Whatever the new instance reads again on a partition comes before an order sent now.
+    const behind = Array.from({ length: PARTITIONS }, (_, n) => {
+      let order = placed(line('restart'))
+      while (partitionOf(order.key) !== n) order = placed(line('restart'))
+      return order
+    })
+    await platform.send(...behind)
+    await platform.answered(behind)
+    assert.equal(await stockOf('restart'), 1000 - orders.length - behind.length)
     assert.equal(await service.metric('eop_inbox_duplicates_total'), 0, 'messages handled twice across a clean restart')
   })
   it('5.3 stays correct when it is killed in the middle of its work', async () => {

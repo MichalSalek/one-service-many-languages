@@ -11,7 +11,7 @@
     "title": "Go",
     "stack": "Go 1.27, net/http, pgx, franz-go",
     "repository": "https://github.com/MichalSalek/inventory-service-go",
-    "commit": "f1ff6721a72a97d4c52857c6fc34b7de1c6b0398",
+    "commit": "712916e2065d53e377f3174fd489cc3ce8035789",
     "service": {},
     "migrate": { "command": ["migrate"] }
   }

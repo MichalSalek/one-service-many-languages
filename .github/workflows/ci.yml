@@ -18,6 +18,10 @@ jobs:
       - run: npm ci
       - run: npm run format:check
       - run: npm run typecheck
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with: { go-version-file: bench/go.mod, cache-dependency-path: bench/go.sum }
+      - run: test -z "$(gofmt -l .)" && go vet ./...
+        working-directory: bench
 
   # Clones every implementation, so it needs all of them to be public.
   conformance:

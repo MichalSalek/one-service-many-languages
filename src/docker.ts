@@ -12,7 +12,12 @@ export function dockerWithOutput(...args: string[]): void {
   execFileSync('docker', args, { stdio: 'inherit' })
 }
 
-export async function until<T>(what: string, probe: () => Promise<T | undefined>, limitMs = 60_000): Promise<T> {
+export async function until<T>(
+  what: string,
+  probe: () => Promise<T | undefined>,
+  limitMs = 60_000,
+  everyMs = 50,
+): Promise<T> {
   const deadline = Date.now() + limitMs
   let last: unknown
   for (;;) {
@@ -23,6 +28,6 @@ export async function until<T>(what: string, probe: () => Promise<T | undefined>
       last = error
     }
     if (Date.now() > deadline) throw new Error(`waited ${limitMs} ms for ${what}`, { cause: last })
-    await new Promise((resolve) => setTimeout(resolve, 50))
+    await new Promise((resolve) => setTimeout(resolve, everyMs))
   }
 }

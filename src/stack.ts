@@ -1,5 +1,7 @@
 // PostgreSQL, Kafka and any number of service instances, in containers on a network of their own.
+import { execFileSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
+import { createServer } from 'node:net'
 import pg from 'pg'
 import { docker, until } from './docker.ts'
 import { type Implementation, migrateImage, serviceImage } from './implementations.ts'
@@ -60,6 +62,14 @@ export class Service {
   }
 }
 
+const running = new Set<Stack>()
+// Neither finally nor the after hook of a test runs when somebody presses Ctrl-C.
+for (const signal of ['SIGINT', 'SIGTERM'] as const)
+  process.once(signal, () => {
+    for (const stack of running) stack.remove()
+    process.exit(1)
+  })
+
 export class Stack {
   readonly name = `one-service-${randomBytes(3).toString('hex')}`
   private readonly containers: string[] = []
@@ -69,9 +79,10 @@ export class Stack {
   db!: pg.Pool
 
   async start(limits: { postgres?: Limits; kafka?: Limits } = {}): Promise<void> {
+    running.add(this)
     await docker('network', 'create', this.name)
     // Chosen here rather than by Docker: the port has to survive a restart of the database.
-    const databasePort = freePort()
+    const databasePort = await freePort()
     const [, broker] = await Promise.all([
       this.container('postgres', [
         '--publish',
@@ -107,7 +118,7 @@ export class Stack {
 
   // The broker has to advertise a port the host can reach, so the port is chosen before the start.
   private async startKafka(limits?: Limits): Promise<string> {
-    const free = freePort()
+    const free = await freePort()
     this.brokers = `localhost:${free}`
     const env = {
       KAFKA_NODE_ID: '1',
@@ -139,15 +150,17 @@ export class Stack {
     return name
   }
 
-  async migrate(i: Implementation, database = 'postgres'): Promise<void> {
+  async migrate(i: Implementation): Promise<void> {
     const { workdir, command = [] } = i.migrate
     await docker(
       'run',
       '--rm',
+      '--pull',
+      'never',
       '--network',
       this.name,
       '--env',
-      `DATABASE_URL=${internalUrl(database)}`,
+      `DATABASE_URL=${DATABASE_URL}`,
       ...(workdir ? ['--workdir', workdir] : []),
       migrateImage(i),
       ...command,
@@ -157,10 +170,12 @@ export class Stack {
   /** Starts an instance; call ready() on it to wait until it takes part in the consumer group. */
   async service(i: Implementation, limits: Limits = {}): Promise<Service> {
     const name = await this.container(`inventory-${++this.instances}`, [
+      '--pull', // built by npm run images, never fetched
+      'never',
       '--publish',
       '127.0.0.1::3002',
       '--env',
-      `DATABASE_URL=${internalUrl('postgres')}`,
+      `DATABASE_URL=${DATABASE_URL}`,
       '--env',
       'KAFKA_BROKERS=kafka:9092',
       ...flags(limits),
@@ -171,8 +186,14 @@ export class Stack {
 
   async stop(): Promise<void> {
     await this.db?.end()
-    if (this.containers.length > 0) await docker('rm', '--force', '--volumes', ...this.containers)
-    await docker('network', 'rm', this.name)
+    this.remove()
+  }
+
+  remove(): void {
+    running.delete(this)
+    const quietly = { stdio: 'ignore' } as const
+    if (this.containers.length > 0) execFileSync('docker', ['rm', '--force', '--volumes', ...this.containers], quietly)
+    execFileSync('docker', ['network', 'rm', '--force', this.name], quietly)
   }
 
   pausePostgres = () => docker('stop', '--timeout', '1', `${this.name}-postgres`)
@@ -181,8 +202,17 @@ export class Stack {
   }
 }
 
-const freePort = () => 20_000 + Math.floor(Math.random() * 12_000)
-const internalUrl = (database: string) => `postgresql://postgres:test@postgres:5432/${database}`
+const DATABASE_URL = 'postgresql://postgres:test@postgres:5432/postgres'
+
+/** A free port below the range the system hands out by itself, so nobody takes it before the container does. */
+async function freePort(): Promise<number> {
+  const candidate = 20_000 + Math.floor(Math.random() * 12_000)
+  const free = await new Promise<boolean>((resolve) => {
+    const server = createServer().once('error', () => resolve(false))
+    server.listen(candidate, '127.0.0.1', () => server.close(() => resolve(true)))
+  })
+  return free ? candidate : freePort()
+}
 
 async function port(container: string, inside: number): Promise<string> {
   const address = await docker('port', container, `${inside}/tcp`)

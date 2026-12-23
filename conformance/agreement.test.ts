@@ -47,7 +47,7 @@ function write(value: Json): string {
 const values = (uuid = randomUUID().replace(/-[89ab]/g, '-8')): Json[] => [
   ...[null, true, false, '', ' ', 'x', '1', [], {}, [null], 'x'.repeat(64), 'x'.repeat(65), '\u{1F4A1}'.repeat(64)],
   ...['\u{1F4A1}'.repeat(65), 'payment_failed', 'payment_timeout', 'PAYMENT_FAILED', 'OrderPlaced', 'OrderConfirmed'],
-  ...[0, 1, 2, 10, 11, -1, 1.5, 9007199254740991, 1000000].map((n) => n),
+  ...[0, 1, 2, 10, 11, -1, 1.5, 9007199254740991, 1000000],
   ...[
     '1.0',
     '1e0',

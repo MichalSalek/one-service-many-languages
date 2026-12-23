@@ -31,6 +31,8 @@ const (
 	inventory = "inventory.events.v1"
 	// The answers skipped at the start of a drain, while the service warms up and the consumer group forms.
 	warmUp = 0.2
+	// Long enough for the slowest service; without a limit a crashed one would be waited for forever.
+	drainLimit = 5 * time.Minute
 )
 
 var (
@@ -142,18 +144,20 @@ func drain(ctx context.Context) (drained, error) {
 	var from time.Time
 	var before usage
 	usage := watch(ctx)
-	answered := 0
-	for answered < *number {
-		fetches := c.PollFetches(ctx)
+	waiting, cancel := context.WithTimeout(ctx, drainLimit)
+	defer cancel()
+	answered := make(map[string]bool, *number) // an answer can arrive twice
+	for len(answered) < *number {
+		fetches := c.PollFetches(waiting)
 		if err := fetches.Err(); err != nil {
-			return drained{}, err
+			return drained{}, fmt.Errorf("after %d of %d answers: %w", len(answered), *number, err)
 		}
-		n := fetches.NumRecords()
-		if answered < skip && answered+n >= skip {
+		already := len(answered)
+		fetches.EachRecord(func(r *kgo.Record) { answered[string(r.Key)] = true })
+		if already < skip && len(answered) >= skip {
 			from, before = time.Now(), usage.now()
-			skip = answered + n
+			skip = len(answered)
 		}
-		answered += n
 	}
 	elapsed := time.Since(from).Seconds()
 	after := usage.now()
@@ -186,13 +190,21 @@ func pace(ctx context.Context, send func(n int, due time.Time)) (from time.Time,
 	started := time.Now()
 	for n := range total {
 		due := started.Add(time.Duration(n) * time.Second / time.Duration(*rate))
-		time.Sleep(time.Until(due))
+		waitUntil(due)
 		if n == lead**rate {
 			from, begin = due, watcher.now()
 		}
 		send(n-lead**rate, due)
 	}
 	return from, begin, watcher
+}
+
+// waitUntil sleeps for most of the time and spins for the rest. Sleep alone wakes up to a
+// millisecond late, which would be counted as the latency of the service.
+func waitUntil(due time.Time) {
+	time.Sleep(time.Until(due) - 2*time.Millisecond)
+	for time.Now().Before(due) {
+	}
 }
 
 func summarize(latencies []time.Duration, begin usage, w *watcher) paced {
@@ -261,6 +273,8 @@ func steady(ctx context.Context) (paced, error) {
 	select {
 	case <-done:
 	case <-time.After(time.Minute):
+		mu.Lock()
+		defer mu.Unlock()
 		return paced{}, fmt.Errorf("%d orders without an answer", len(due))
 	}
 	return summarize(latencies, begin, watcher), nil

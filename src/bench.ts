@@ -49,9 +49,9 @@ interface Run {
 }
 
 const scenarios: Scenario[] = [
+  { name: 'steady', kind: 'steady', cpus: 1, rate: 200, seconds: 30 },
   { name: 'drain', kind: 'drain', cpus: 1, orders: 10_000 },
   { name: 'drain-quarter', kind: 'drain', cpus: 0.25, orders: 3_000 },
-  { name: 'steady', kind: 'steady', cpus: 1, rate: 200, seconds: 30 },
   { name: 'http', kind: 'http', cpus: 1, rate: 1_000, seconds: 20 },
   { name: 'start', kind: 'start', cpus: 1 },
 ]
@@ -112,7 +112,8 @@ async function measure(i: Implementation, s: Scenario): Promise<Record<string, n
     const started = performance.now()
     await docker('start', first.container)
     const address = await docker('port', first.container, '3002/tcp')
-    await until('the health check', async () => ((await fetch(`http://${address}/health/live`)).ok ? true : undefined))
+    const live = async () => ((await fetch(`http://${address}/health/live`)).ok ? true : undefined)
+    await until('the health check', live, 60_000, 5)
     return { answersAfterMs: Math.round(performance.now() - started), idleMemoryMB }
   })
 }
@@ -124,6 +125,8 @@ async function memoryOf(container: string): Promise<number> {
 }
 
 const QUIET = 0.9
+// Another job on the same machine can hold the measurement back by creating this file.
+const WAIT = fileURLToPath(new URL('../.wait', import.meta.url))
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 /** The share of all CPU time that nobody used during three seconds. */
@@ -140,8 +143,12 @@ async function idleShare(): Promise<number> {
 
 async function measureUndisturbed(i: Implementation, scenario: Scenario) {
   for (;;) {
-    // Another job on this machine can ask for silence by creating this file.
-    while (!values.force && (existsSync('/tmp/quiet-please') || (await idleShare()) < QUIET)) await pause(5_000)
+    let said = false
+    while (!values.force && (existsSync(WAIT) || (await idleShare()) < QUIET)) {
+      if (!said) console.log(`${scenario.name} ${i.id}: waiting for an idle machine (--force measures anyway)`)
+      said = true
+      await pause(5_000)
+    }
     const idleBefore = await idleShare()
     const result = await measure(i, scenario)
     const idleAfter = await idleShare()
@@ -155,9 +162,12 @@ execFileSync('go', ['build', '-o', 'bench', '.'], {
   cwd: fileURLToPath(new URL('../bench', import.meta.url)),
   stdio: 'inherit',
 })
-const images: Record<string, { imageMB: number }> = {}
-for (const i of implementations)
-  images[i.id] = { imageMB: Number(await docker('image', 'inspect', '--format', '{{.Size}}', serviceImage(i))) / 1e6 }
+const images: Record<string, { layersMB: number }> = {}
+for (const i of implementations) {
+  // The sum of the layers. The size in docker image inspect depends on how Docker stores images.
+  const layers = await docker('history', '--human=false', '--format', '{{.Size}}', serviceImage(i))
+  images[i.id] = { layersMB: layers.split('\n').reduce((sum, size) => sum + Number(size), 0) / 1e6 }
+}
 
 const results = {
   date: new Date().toISOString(),
@@ -175,8 +185,8 @@ const results = {
 }
 mkdirSync(new URL('../results/', import.meta.url), { recursive: true })
 const file = new URL(`../results/${results.date.slice(0, 16).replace('T', '-').replace(':', '')}.json`, import.meta.url)
-for (let run = 1; run <= RUNS; run++) {
-  for (const scenario of chosen) {
+for (const scenario of chosen) {
+  for (let run = 1; run <= RUNS; run++) {
     // Every other round starts with the other one, so neither always runs right after the other.
     const order = run % 2 ? implementations : implementations.toReversed()
     for (const i of order) {
