@@ -1,0 +1,816 @@
+{
+  "date": "2026-12-23T20:05:24.664Z",
+  "machine": {
+    "cpu": "AMD Ryzen 9 5950X 16-Core Processor",
+    "threads": 16,
+    "memoryGB": 41,
+    "kernel": "6.18.58.1-microsoft-standard-WSL2"
+  },
+  "versions": {
+    "postgres": "postgres:17.12",
+    "kafka": "apache/kafka:4.4.0",
+    "docker": "29.10.1"
+  },
+  "limits": {
+    "service": "0,1",
+    "postgres": "2-7",
+    "kafka": "8-11",
+    "bench": "12-15",
+    "memory": "512m"
+  },
+  "implementations": {
+    "typescript": {
+      "commit": "8dcaf942738af9673c08ce3e1e15cc8388901cda",
+      "layersMB": 444.3136
+    },
+    "go": {
+      "commit": "712916e2065d53e377f3174fd489cc3ce8035789",
+      "layersMB": 30.531584
+    }
+  },
+  "scenarios": [
+    {
+      "name": "steady",
+      "kind": "steady",
+      "cpus": 1,
+      "rate": 200,
+      "seconds": 30
+    },
+    {
+      "name": "drain",
+      "kind": "drain",
+      "cpus": 1,
+      "orders": 10000
+    },
+    {
+      "name": "drain-quarter",
+      "kind": "drain",
+      "cpus": 0.25,
+      "orders": 3000
+    },
+    {
+      "name": "http",
+      "kind": "http",
+      "cpus": 1,
+      "rate": 1000,
+      "seconds": 20
+    },
+    {
+      "name": "start",
+      "kind": "start",
+      "cpus": 1
+    }
+  ],
+  "runs": [
+    {
+      "scenario": "steady",
+      "implementation": "typescript",
+      "run": 1,
+      "idleBefore": 0.9012142416135007,
+      "idleAfter": 0.9524600373676562,
+      "result": {
+        "rate": 200,
+        "sent": 6000,
+        "p50Ms": 18.205,
+        "p95Ms": 27.516,
+        "p99Ms": 35.983,
+        "maxMs": 50.507,
+        "cpuMsPerRequest": 3.2461546666666665,
+        "cpuShare": 0.6489352622044914,
+        "peakMemoryMB": 102.25390625
+      }
+    },
+    {
+      "scenario": "steady",
+      "implementation": "go",
+      "run": 1,
+      "idleBefore": 0.9044572843582336,
+      "idleAfter": 0.9346744089589382,
+      "result": {
+        "rate": 200,
+        "sent": 6000,
+        "p50Ms": 4.041,
+        "p95Ms": 5.712,
+        "p99Ms": 11.372,
+        "maxMs": 23.174,
+        "cpuMsPerRequest": 2.3566468333333335,
+        "cpuShare": 0.4713556894465845,
+        "peakMemoryMB": 9.39453125
+      }
+    },
+    {
+      "scenario": "steady",
+      "implementation": "go",
+      "run": 2,
+      "idleBefore": 0.9422240629529923,
+      "idleAfter": 0.9889629321116201,
+      "result": {
+        "rate": 200,
+        "sent": 6000,
+        "p50Ms": 3.564,
+        "p95Ms": 4.638,
+        "p99Ms": 10.613,
+        "maxMs": 20.896,
+        "cpuMsPerRequest": 2.2414883333333333,
+        "cpuShare": 0.4483159665956581,
+        "peakMemoryMB": 9.5234375
+      }
+    },
+    {
+      "scenario": "steady",
+      "implementation": "typescript",
+      "run": 2,
+      "idleBefore": 0.9897980428898605,
+      "idleAfter": 0.9925,
+      "result": {
+        "rate": 200,
+        "sent": 6000,
+        "p50Ms": 16.162,
+        "p95Ms": 23.567,
+        "p99Ms": 31.633,
+        "maxMs": 48.699,
+        "cpuMsPerRequest": 2.998018,
+        "cpuShare": 0.5994462107216946,
+        "peakMemoryMB": 101.0546875
+      }
+    },
+    {
+      "scenario": "steady",
+      "implementation": "typescript",
+      "run": 3,
+      "idleBefore": 0.9694767441860465,
+      "idleAfter": 0.9941690962099126,
+      "result": {
+        "rate": 200,
+        "sent": 6000,
+        "p50Ms": 15.758,
+        "p95Ms": 22.391,
+        "p99Ms": 29.458,
+        "maxMs": 38.78,
+        "cpuMsPerRequest": 2.9366818333333335,
+        "cpuShare": 0.5870867353515611,
+        "peakMemoryMB": 99.82421875
+      }
+    },
+    {
+      "scenario": "steady",
+      "implementation": "go",
+      "run": 3,
+      "idleBefore": 0.9405034324942791,
+      "idleAfter": 0.9916736053288926,
+      "result": {
+        "rate": 200,
+        "sent": 6000,
+        "p50Ms": 3.528,
+        "p95Ms": 4.035,
+        "p99Ms": 10.046,
+        "maxMs": 16.465,
+        "cpuMsPerRequest": 2.2127541666666666,
+        "cpuShare": 0.4425802545048692,
+        "peakMemoryMB": 9.66015625
+      }
+    },
+    {
+      "scenario": "steady",
+      "implementation": "go",
+      "run": 4,
+      "idleBefore": 0.9197428452924098,
+      "idleAfter": 0.9933361099541858,
+      "result": {
+        "rate": 200,
+        "sent": 6000,
+        "p50Ms": 3.543,
+        "p95Ms": 4.059,
+        "p99Ms": 10.236,
+        "maxMs": 18.5,
+        "cpuMsPerRequest": 2.1978425,
+        "cpuShare": 0.4395930051853396,
+        "peakMemoryMB": 10.23046875
+      }
+    },
+    {
+      "scenario": "steady",
+      "implementation": "typescript",
+      "run": 4,
+      "idleBefore": 0.9916822624246205,
+      "idleAfter": 0.9722049367351172,
+      "result": {
+        "rate": 200,
+        "sent": 6000,
+        "p50Ms": 15.744,
+        "p95Ms": 22.691,
+        "p99Ms": 30.557,
+        "maxMs": 44.25,
+        "cpuMsPerRequest": 2.9188201666666664,
+        "cpuShare": 0.5835887984439709,
+        "peakMemoryMB": 101.64453125
+      }
+    },
+    {
+      "scenario": "steady",
+      "implementation": "typescript",
+      "run": 5,
+      "idleBefore": 0.9017341040462428,
+      "idleAfter": 0.9202644081801281,
+      "result": {
+        "rate": 200,
+        "sent": 6000,
+        "p50Ms": 19.543,
+        "p95Ms": 226.137,
+        "p99Ms": 390.846,
+        "maxMs": 472.386,
+        "cpuMsPerRequest": 3.5248826666666666,
+        "cpuShare": 0.7046504959177052,
+        "peakMemoryMB": 100.375
+      }
+    },
+    {
+      "scenario": "steady",
+      "implementation": "go",
+      "run": 5,
+      "idleBefore": 0.9854348730753225,
+      "idleAfter": 0.9584631360332295,
+      "result": {
+        "rate": 200,
+        "sent": 6000,
+        "p50Ms": 3.89,
+        "p95Ms": 5.395,
+        "p99Ms": 11.004,
+        "maxMs": 21.084,
+        "cpuMsPerRequest": 2.3531173333333335,
+        "cpuShare": 0.4706238431500537,
+        "peakMemoryMB": 9.9140625
+      }
+    },
+    {
+      "scenario": "drain",
+      "implementation": "typescript",
+      "run": 1,
+      "idleBefore": 0.9409081484553182,
+      "idleAfter": 0.9690807221415232,
+      "result": {
+        "orders": 7998,
+        "seconds": 19.050885504,
+        "perSecond": 419.8230049894903,
+        "cpuMsPerOrder": 2.0629242310577642,
+        "peakMemoryMB": 119.01953125
+      }
+    },
+    {
+      "scenario": "drain",
+      "implementation": "go",
+      "run": 1,
+      "idleBefore": 0.988759367194005,
+      "idleAfter": 0.9436824605153782,
+      "result": {
+        "orders": 7994,
+        "seconds": 5.196772125,
+        "perSecond": 1538.2625613971866,
+        "cpuMsPerOrder": 0.6429610958218664,
+        "peakMemoryMB": 24.21875
+      }
+    },
+    {
+      "scenario": "drain",
+      "implementation": "go",
+      "run": 2,
+      "idleBefore": 0.9918851435705368,
+      "idleAfter": 0.9895963379109447,
+      "result": {
+        "orders": 7996,
+        "seconds": 5.360822751,
+        "perSecond": 1491.5620924994093,
+        "cpuMsPerOrder": 0.6638609304652326,
+        "peakMemoryMB": 24.23828125
+      }
+    },
+    {
+      "scenario": "drain",
+      "implementation": "typescript",
+      "run": 2,
+      "idleBefore": 0.9671995017645838,
+      "idleAfter": 0.9508735868448098,
+      "result": {
+        "orders": 8000,
+        "seconds": 20.757824462,
+        "perSecond": 385.3968422676028,
+        "cpuMsPerOrder": 2.09958525,
+        "peakMemoryMB": 115.9140625
+      }
+    },
+    {
+      "scenario": "drain",
+      "implementation": "typescript",
+      "run": 3,
+      "idleBefore": 0.9873128119800333,
+      "idleAfter": 0.9947916666666666,
+      "result": {
+        "orders": 7999,
+        "seconds": 19.452724159,
+        "perSecond": 411.20204731321303,
+        "cpuMsPerOrder": 1.9753416677084636,
+        "peakMemoryMB": 120.90234375
+      }
+    },
+    {
+      "scenario": "drain",
+      "implementation": "go",
+      "run": 3,
+      "idleBefore": 0.9902185223725286,
+      "idleAfter": 0.9943831911795299,
+      "result": {
+        "orders": 7996,
+        "seconds": 5.203737154,
+        "perSecond": 1536.5879873186232,
+        "cpuMsPerOrder": 0.6448047773886944,
+        "peakMemoryMB": 25.765625
+      }
+    },
+    {
+      "scenario": "drain",
+      "implementation": "go",
+      "run": 4,
+      "idleBefore": 0.9947949198417656,
+      "idleAfter": 0.9947894956231763,
+      "result": {
+        "orders": 7999,
+        "seconds": 5.170011231,
+        "perSecond": 1547.1919968059349,
+        "cpuMsPerOrder": 0.6432809101137641,
+        "peakMemoryMB": 24.09765625
+      }
+    },
+    {
+      "scenario": "drain",
+      "implementation": "typescript",
+      "run": 4,
+      "idleBefore": 0.992093216812318,
+      "idleAfter": 0.9910565723793677,
+      "result": {
+        "orders": 7999,
+        "seconds": 20.623363957,
+        "perSecond": 387.86106944909795,
+        "cpuMsPerOrder": 2.058999624953119,
+        "peakMemoryMB": 115.578125
+      }
+    },
+    {
+      "scenario": "drain",
+      "implementation": "typescript",
+      "run": 5,
+      "idleBefore": 0.9889789977126222,
+      "idleAfter": 0.9831495735385896,
+      "result": {
+        "orders": 7999,
+        "seconds": 20.358342197,
+        "perSecond": 392.9101850532177,
+        "cpuMsPerOrder": 2.0152586573321667,
+        "peakMemoryMB": 117.40234375
+      }
+    },
+    {
+      "scenario": "drain",
+      "implementation": "go",
+      "run": 5,
+      "idleBefore": 0.9956295525494276,
+      "idleAfter": 0.9513513513513514,
+      "result": {
+        "orders": 7995,
+        "seconds": 5.15777363,
+        "perSecond": 1550.0874163025258,
+        "cpuMsPerOrder": 0.6405833646028768,
+        "peakMemoryMB": 24.13671875
+      }
+    },
+    {
+      "scenario": "drain-quarter",
+      "implementation": "typescript",
+      "run": 1,
+      "idleBefore": 0.9883309022713065,
+      "idleAfter": 0.9386311628874557,
+      "result": {
+        "orders": 2399,
+        "seconds": 22.618372655,
+        "perSecond": 106.0642176425402,
+        "cpuMsPerOrder": 2.3520812838682783,
+        "peakMemoryMB": 106.1796875
+      }
+    },
+    {
+      "scenario": "drain-quarter",
+      "implementation": "go",
+      "run": 1,
+      "idleBefore": 0.9858480749219563,
+      "idleAfter": 0.9939545549301647,
+      "result": {
+        "orders": 2396,
+        "seconds": 6.098551967,
+        "perSecond": 392.88014810155676,
+        "cpuMsPerOrder": 0.6237717028380635,
+        "peakMemoryMB": 14.81640625
+      }
+    },
+    {
+      "scenario": "drain-quarter",
+      "implementation": "go",
+      "run": 2,
+      "idleBefore": 0.9848264394096862,
+      "idleAfter": 0.991675338189386,
+      "result": {
+        "orders": 2390,
+        "seconds": 6.115878533,
+        "perSecond": 390.7860476796686,
+        "cpuMsPerOrder": 0.6369171548117155,
+        "peakMemoryMB": 15.16015625
+      }
+    },
+    {
+      "scenario": "drain-quarter",
+      "implementation": "typescript",
+      "run": 2,
+      "idleBefore": 0.995001041449698,
+      "idleAfter": 0.9960424911476776,
+      "result": {
+        "orders": 2399,
+        "seconds": 21.515575819,
+        "perSecond": 111.50061797934724,
+        "cpuMsPerOrder": 2.2380066694456024,
+        "peakMemoryMB": 105.953125
+      }
+    },
+    {
+      "scenario": "drain-quarter",
+      "implementation": "typescript",
+      "run": 3,
+      "idleBefore": 0.9412253374870198,
+      "idleAfter": 0.9900166389351082,
+      "result": {
+        "orders": 2399,
+        "seconds": 22.42355646,
+        "perSecond": 106.98570515695974,
+        "cpuMsPerOrder": 2.330016673614006,
+        "peakMemoryMB": 105.4296875
+      }
+    },
+    {
+      "scenario": "drain-quarter",
+      "implementation": "go",
+      "run": 3,
+      "idleBefore": 0.9653095139177399,
+      "idleAfter": 0.9960441390797419,
+      "result": {
+        "orders": 2396,
+        "seconds": 6.213117453,
+        "perSecond": 385.6357163895386,
+        "cpuMsPerOrder": 0.6385271285475793,
+        "peakMemoryMB": 14.5234375
+      }
+    },
+    {
+      "scenario": "drain-quarter",
+      "implementation": "go",
+      "run": 4,
+      "idleBefore": 0.9933319441550323,
+      "idleAfter": 0.9918834547346514,
+      "result": {
+        "orders": 2393,
+        "seconds": 6.199684101,
+        "perSecond": 385.98740855425405,
+        "cpuMsPerOrder": 0.6359419139155871,
+        "peakMemoryMB": 15.640625
+      }
+    },
+    {
+      "scenario": "drain-quarter",
+      "implementation": "typescript",
+      "run": 4,
+      "idleBefore": 0.9943820224719101,
+      "idleAfter": 0.9883575883575884,
+      "result": {
+        "orders": 2398,
+        "seconds": 23.178490006,
+        "perSecond": 103.45799054982668,
+        "cpuMsPerOrder": 2.4067998331943286,
+        "peakMemoryMB": 105.1171875
+      }
+    },
+    {
+      "scenario": "drain-quarter",
+      "implementation": "typescript",
+      "run": 5,
+      "idleBefore": 0.9916805324459235,
+      "idleAfter": 0.9902185223725286,
+      "result": {
+        "orders": 2400,
+        "seconds": 22.497564086,
+        "perSecond": 106.67821595376607,
+        "cpuMsPerOrder": 2.334778333333334,
+        "peakMemoryMB": 105.10546875
+      }
+    },
+    {
+      "scenario": "drain-quarter",
+      "implementation": "go",
+      "run": 5,
+      "idleBefore": 0.992296481365813,
+      "idleAfter": 0.9952033368091763,
+      "result": {
+        "orders": 2397,
+        "seconds": 6.109453243,
+        "perSecond": 392.34280133764827,
+        "cpuMsPerOrder": 0.6298135168961202,
+        "peakMemoryMB": 15.4453125
+      }
+    },
+    {
+      "scenario": "http",
+      "implementation": "typescript",
+      "run": 1,
+      "idleBefore": 0.9906405990016639,
+      "idleAfter": 0.9877083333333333,
+      "result": {
+        "rate": 1000,
+        "sent": 20000,
+        "p50Ms": 0.989,
+        "p95Ms": 1.272,
+        "p99Ms": 1.752,
+        "maxMs": 65.116,
+        "cpuMsPerRequest": 0.4537882,
+        "cpuShare": 0.4537854837535406,
+        "peakMemoryMB": 105.70703125
+      }
+    },
+    {
+      "scenario": "http",
+      "implementation": "go",
+      "run": 1,
+      "idleBefore": 0.9941751612232161,
+      "idleAfter": 0.995001041449698,
+      "result": {
+        "rate": 1000,
+        "sent": 20000,
+        "p50Ms": 0.794,
+        "p95Ms": 0.9,
+        "p99Ms": 1.017,
+        "maxMs": 11.957,
+        "cpuMsPerRequest": 0.3192162,
+        "cpuShare": 0.3192207164623848,
+        "peakMemoryMB": 11.30078125
+      }
+    },
+    {
+      "scenario": "http",
+      "implementation": "go",
+      "run": 2,
+      "idleBefore": 0.9362450838335749,
+      "idleAfter": 0.9914654454621149,
+      "result": {
+        "rate": 1000,
+        "sent": 20000,
+        "p50Ms": 0.774,
+        "p95Ms": 0.873,
+        "p99Ms": 0.962,
+        "maxMs": 7.863,
+        "cpuMsPerRequest": 0.3149214,
+        "cpuShare": 0.31492734499371605,
+        "peakMemoryMB": 10.15234375
+      }
+    },
+    {
+      "scenario": "http",
+      "implementation": "typescript",
+      "run": 2,
+      "idleBefore": 0.9927113702623906,
+      "idleAfter": 0.994375,
+      "result": {
+        "rate": 1000,
+        "sent": 20000,
+        "p50Ms": 0.983,
+        "p95Ms": 1.206,
+        "p99Ms": 1.434,
+        "maxMs": 4.743,
+        "cpuMsPerRequest": 0.4480508000000001,
+        "cpuShare": 0.44805024632190815,
+        "peakMemoryMB": 103.55859375
+      }
+    },
+    {
+      "scenario": "http",
+      "implementation": "typescript",
+      "run": 3,
+      "idleBefore": 0.9885345007296227,
+      "idleAfter": 0.9914636685404955,
+      "result": {
+        "rate": 1000,
+        "sent": 20000,
+        "p50Ms": 0.979,
+        "p95Ms": 1.25,
+        "p99Ms": 1.679,
+        "maxMs": 30.246,
+        "cpuMsPerRequest": 0.4566644,
+        "cpuShare": 0.4566702120874563,
+        "peakMemoryMB": 110.26171875
+      }
+    },
+    {
+      "scenario": "http",
+      "implementation": "go",
+      "run": 3,
+      "idleBefore": 0.9925062447960034,
+      "idleAfter": 0.9871075067581618,
+      "result": {
+        "rate": 1000,
+        "sent": 20000,
+        "p50Ms": 0.789,
+        "p95Ms": 0.918,
+        "p99Ms": 1.049,
+        "maxMs": 8.47,
+        "cpuMsPerRequest": 0.31565365,
+        "cpuShare": 0.3156581563358398,
+        "peakMemoryMB": 10.43359375
+      }
+    },
+    {
+      "scenario": "http",
+      "implementation": "go",
+      "run": 4,
+      "idleBefore": 0.9842127129206482,
+      "idleAfter": 0.99666874869873,
+      "result": {
+        "rate": 1000,
+        "sent": 20000,
+        "p50Ms": 0.786,
+        "p95Ms": 0.882,
+        "p99Ms": 0.991,
+        "maxMs": 6.891,
+        "cpuMsPerRequest": 0.31605,
+        "cpuShare": 0.3160573644526491,
+        "peakMemoryMB": 10.31640625
+      }
+    },
+    {
+      "scenario": "http",
+      "implementation": "typescript",
+      "run": 4,
+      "idleBefore": 0.9943785134291068,
+      "idleAfter": 0.9977083333333333,
+      "result": {
+        "rate": 1000,
+        "sent": 20000,
+        "p50Ms": 0.945,
+        "p95Ms": 1.121,
+        "p99Ms": 1.401,
+        "maxMs": 19.156,
+        "cpuMsPerRequest": 0.4258759,
+        "cpuShare": 0.42587829139178185,
+        "peakMemoryMB": 112.25390625
+      }
+    },
+    {
+      "scenario": "http",
+      "implementation": "typescript",
+      "run": 5,
+      "idleBefore": 0.9931292941911305,
+      "idleAfter": 0.9966666666666667,
+      "result": {
+        "rate": 1000,
+        "sent": 20000,
+        "p50Ms": 0.949,
+        "p95Ms": 1.09,
+        "p99Ms": 1.32,
+        "maxMs": 20.02,
+        "cpuMsPerRequest": 0.41920254999999995,
+        "cpuShare": 0.41919443735101364,
+        "peakMemoryMB": 106.03515625
+      }
+    },
+    {
+      "scenario": "http",
+      "implementation": "go",
+      "run": 5,
+      "idleBefore": 0.9943843594009983,
+      "idleAfter": 0.9939671312669024,
+      "result": {
+        "rate": 1000,
+        "sent": 20000,
+        "p50Ms": 0.749,
+        "p95Ms": 0.835,
+        "p99Ms": 0.902,
+        "maxMs": 7.732,
+        "cpuMsPerRequest": 0.30553355,
+        "cpuShare": 0.3055390971998022,
+        "peakMemoryMB": 10.76171875
+      }
+    },
+    {
+      "scenario": "start",
+      "implementation": "typescript",
+      "run": 1,
+      "idleBefore": 0.99375,
+      "idleAfter": 0.9925046845721424,
+      "result": {
+        "answersAfterMs": 1543,
+        "idleMemoryMB": 82.22
+      }
+    },
+    {
+      "scenario": "start",
+      "implementation": "go",
+      "run": 1,
+      "idleBefore": 0.9956268221574344,
+      "idleAfter": 0.9918834547346514,
+      "result": {
+        "answersAfterMs": 290,
+        "idleMemoryMB": 5.359
+      }
+    },
+    {
+      "scenario": "start",
+      "implementation": "go",
+      "run": 2,
+      "idleBefore": 0.9931292941911305,
+      "idleAfter": 0.9929166666666667,
+      "result": {
+        "answersAfterMs": 285,
+        "idleMemoryMB": 5.383
+      }
+    },
+    {
+      "scenario": "start",
+      "implementation": "typescript",
+      "run": 2,
+      "idleBefore": 0.9939595917517184,
+      "idleAfter": 0.9420681063122923,
+      "result": {
+        "answersAfterMs": 1548,
+        "idleMemoryMB": 81.66
+      }
+    },
+    {
+      "scenario": "start",
+      "implementation": "typescript",
+      "run": 3,
+      "idleBefore": 0.992720465890183,
+      "idleAfter": 0.9580813347236705,
+      "result": {
+        "answersAfterMs": 1548,
+        "idleMemoryMB": 82.21
+      }
+    },
+    {
+      "scenario": "start",
+      "implementation": "go",
+      "run": 3,
+      "idleBefore": 0.9900249376558603,
+      "idleAfter": 0.9808612440191388,
+      "result": {
+        "answersAfterMs": 271,
+        "idleMemoryMB": 5.762
+      }
+    },
+    {
+      "scenario": "start",
+      "implementation": "go",
+      "run": 4,
+      "idleBefore": 0.9900187149095446,
+      "idleAfter": 0.9925,
+      "result": {
+        "answersAfterMs": 287,
+        "idleMemoryMB": 5.871
+      }
+    },
+    {
+      "scenario": "start",
+      "implementation": "typescript",
+      "run": 4,
+      "idleBefore": 0.9983340274885465,
+      "idleAfter": 0.9925078043704475,
+      "result": {
+        "answersAfterMs": 1595,
+        "idleMemoryMB": 88.21
+      }
+    },
+    {
+      "scenario": "start",
+      "implementation": "typescript",
+      "run": 5,
+      "idleBefore": 0.9908428720083247,
+      "idleAfter": 0.9958307275380446,
+      "result": {
+        "answersAfterMs": 1568,
+        "idleMemoryMB": 83.02
+      }
+    },
+    {
+      "scenario": "start",
+      "implementation": "go",
+      "run": 5,
+      "idleBefore": 0.9835450947719225,
+      "idleAfter": 0.9943679599499374,
+      "result": {
+        "answersAfterMs": 287,
+        "idleMemoryMB": 5.098
+      }
+    }
+  ]
+}

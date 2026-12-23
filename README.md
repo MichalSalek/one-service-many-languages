@@ -6,7 +6,7 @@
 
 "A programming language is an implementation detail" is easy to say. Here it is put to a test: in a running system, while orders keep coming, one service is replaced by the same service in another language, and nobody else in the system may notice.
 
-**What came out:** both versions pass the same tests and can replace each other in the middle of the work. The Go version handles about 3.5 times as many orders a second, with a third of the CPU time per order and a fifth of the memory. The design is the same in both.
+**What came out:** both versions pass the same tests and can replace each other in the middle of the work. The Go version handles almost four times as many orders a second, with a third of the CPU time per order and a fifth of the memory. The design is the same in both.
 
 The service is the inventory of [ecommerce-order-platform](https://github.com/MichalSalek/ecommerce-order-platform), the backend of an online shop. It decides whether an order gets its stock. That sounds small, but it contains what makes such a rewrite risky: messages that arrive twice, buyers who compete for the last units, a database that goes away, and other services that expect every event in exactly one form.
 
@@ -25,21 +25,21 @@ Coding agents wrote both implementations to my requirements. It is a portfolio p
 
 |                                                               |              TypeScript |                      Go |
 | ------------------------------------------------------------- | ----------------------: | ----------------------: |
-| Orders a second, 1 CPU                                        |       **445** (411-463) |    **1590** (1569-1600) |
-| Orders a second, a quarter of a CPU                           |       **120** (117-126) |       **398** (393-405) |
-| CPU time per order at full load                               | **1.86 ms** (1.83-1.93) | **0.62 ms** (0.62-0.62) |
-| Time to answer an order at 200 orders/s, median               |       **17 ms** (17-17) |       **53 ms** (53-54) |
-| Time to answer an order at 200 orders/s, 99th percentile      |       **56 ms** (32-82) |    **104 ms** (104-104) |
-| CPU time per order at 200 orders/s                            | **2.83 ms** (2.82-2.88) | **1.16 ms** (1.15-1.19) |
-| Time to answer GET /stock at 1000 requests/s, median          |    **1.1 ms** (1.1-1.2) |    **1.2 ms** (1.2-1.2) |
-| Time to answer GET /stock at 1000 requests/s, 99th percentile |    **2.5 ms** (2.5-4.1) |    **1.9 ms** (1.9-1.9) |
-| CPU time per GET                                              | **0.42 ms** (0.42-0.46) | **0.28 ms** (0.28-0.29) |
-| Peak memory under load                                        |   **117 MiB** (116-119) |      **24 MiB** (24-25) |
-| Memory when idle                                              |      **81 MiB** (81-81) |         **5 MiB** (5-5) |
-| Time from docker start to the first answer                    | **1598 ms** (1551-1604) |    **305 ms** (299-322) |
+| Orders a second, 1 CPU                                        |       **393** (385-420) |    **1538** (1492-1550) |
+| Orders a second, a quarter of a CPU                           |       **107** (103-112) |       **391** (386-393) |
+| CPU time per order at full load                               | **2.06 ms** (1.98-2.10) | **0.64 ms** (0.64-0.66) |
+| Time to answer an order at 200 orders/s, median               |       **16 ms** (16-20) |          **4 ms** (4-4) |
+| Time to answer an order at 200 orders/s, 99th percentile      |      **32 ms** (29-391) |       **11 ms** (10-11) |
+| CPU time per order at 200 orders/s                            | **3.00 ms** (2.92-3.52) | **2.24 ms** (2.20-2.36) |
+| Time to answer GET /stock at 1000 requests/s, median          |    **1.0 ms** (0.9-1.0) |    **0.8 ms** (0.7-0.8) |
+| Time to answer GET /stock at 1000 requests/s, 99th percentile |    **1.4 ms** (1.3-1.8) |    **1.0 ms** (0.9-1.0) |
+| CPU time per GET                                              | **0.45 ms** (0.42-0.46) | **0.32 ms** (0.31-0.32) |
+| Peak memory under load                                        |   **117 MiB** (116-121) |      **24 MiB** (24-26) |
+| Memory when idle                                              |      **82 MiB** (82-88) |         **5 MiB** (5-6) |
+| Time from docker start to the first answer                    | **1548 ms** (1543-1595) |    **287 ms** (271-290) |
 | Image size                                                    |                  444 MB |                   31 MB |
 
-Median of 5 runs, in brackets the lowest and the highest. AMD Ryzen 9 5950X 16-Core Processor, 2026-12-23, raw data in [results/2026-12-23-1433.json](results/2026-12-23-1433.json).
+Median of 5 runs, in brackets the lowest and the highest. AMD Ryzen 9 5950X 16-Core Processor, 2026-12-23, raw data in [results/2026-12-23-2005.json](results/2026-12-23-2005.json).
 
 <!-- /results -->
 
@@ -56,9 +56,19 @@ Now a service looks at the table as soon as it has committed an event. The pause
 
 <!-- relay -->
 
-The measurement after this change is still to come.
+At 200 orders a second, before and after it:
+
+|                                                          | TypeScript, before | TypeScript, after | Go, before | Go, after |
+| -------------------------------------------------------- | -----------------: | ----------------: | ---------: | --------: |
+| Time to answer an order at 200 orders/s, median          |              17 ms |             16 ms |      53 ms |      4 ms |
+| Time to answer an order at 200 orders/s, 99th percentile |              56 ms |             32 ms |     104 ms |     11 ms |
+| CPU time per order at 200 orders/s                       |            2.83 ms |           3.00 ms |    1.16 ms |   2.24 ms |
+
+Medians, raw data in [results/2026-12-23-1433.json](results/2026-12-23-1433.json) and [results/2026-12-23-2005.json](results/2026-12-23-2005.json).
 
 <!-- /relay -->
+
+Half of the Go answers now take 4 ms instead of 53. The price is processor time: the Go service used to publish about twenty events in one go and now publishes them in much smaller groups, so at this load an order costs it almost twice as much as before. Under full load the events gather by themselves and the cost per order hardly changes. The load generator was corrected between the two measurements as well, which accounts for up to a millisecond.
 
 ## How the sameness is checked
 
@@ -140,7 +150,6 @@ npm run report           # puts the newest results into the READMEs
 - One machine, one PostgreSQL, one Kafka broker, everything in containers. The numbers compare the versions with each other and say nothing about a production system.
 - Each part has its own processor cores: two threads for the service, limited to one CPU or a quarter of one, and the rest for the database, the broker and the load generator.
 - A run starts only on an idle machine and is repeated if the machine was busy at its end. A short disturbance in the middle can still affect a result, which is why the lowest and the highest one stand next to the median.
-- The response times of `GET /stock` in this measurement include up to a millisecond of the load generator's own delay. The generator is corrected; the next measurement will show it.
 
 ## License
 

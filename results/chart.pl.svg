@@ -1,18 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 226" width="760" role="img">
 <style>text{font:14px system-ui,sans-serif;fill:#1f2328}.label{font-weight:600}.hint{font-size:13px;opacity:.75}@media(prefers-color-scheme:dark){text{fill:#e6edf3}}</style>
 <text x="0" y="16"><tspan class="label">Zamówienia na sekundę, 1 procesor</tspan><tspan dx="10" class="hint">więcej znaczy lepiej</tspan></text>
-<rect x="0" y="26" width="165.3" height="18" rx="3" fill="#8B62E8"/>
-<text x="173.3" y="40">TypeScript, 445</text>
+<rect x="0" y="26" width="150.7" height="18" rx="3" fill="#8B62E8"/>
+<text x="158.7" y="40">TypeScript, 393</text>
 <rect x="0" y="48" width="590.0" height="18" rx="3" fill="#0E9F8E"/>
-<text x="598.0" y="62">Go, 1590</text>
+<text x="598.0" y="62">Go, 1538</text>
 <text x="0" y="96"><tspan class="label">Czas procesora na zamówienie przy pełnym obciążeniu</tspan><tspan dx="10" class="hint">mniej znaczy lepiej</tspan></text>
 <rect x="0" y="106" width="590.0" height="18" rx="3" fill="#8B62E8"/>
-<text x="598.0" y="120">TypeScript, 1,86 ms</text>
-<rect x="0" y="128" width="197.2" height="18" rx="3" fill="#0E9F8E"/>
-<text x="205.2" y="142">Go, 0,62 ms</text>
+<text x="598.0" y="120">TypeScript, 2,06 ms</text>
+<rect x="0" y="128" width="184.3" height="18" rx="3" fill="#0E9F8E"/>
+<text x="192.3" y="142">Go, 0,64 ms</text>
 <text x="0" y="176"><tspan class="label">Najwięcej pamięci pod obciążeniem</tspan><tspan dx="10" class="hint">mniej znaczy lepiej</tspan></text>
 <rect x="0" y="186" width="590.0" height="18" rx="3" fill="#8B62E8"/>
 <text x="598.0" y="200">TypeScript, 117 MiB</text>
-<rect x="0" y="208" width="121.2" height="18" rx="3" fill="#0E9F8E"/>
-<text x="129.2" y="222">Go, 24 MiB</text>
+<rect x="0" y="208" width="121.7" height="18" rx="3" fill="#0E9F8E"/>
+<text x="129.7" y="222">Go, 24 MiB</text>
 </svg>

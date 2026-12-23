@@ -6,7 +6,7 @@
 
 "Język programowania to szczegół implementacji" łatwo powiedzieć. Tutaj sprawdzam to w praktyce: w działającym systemie, podczas gdy zamówienia wciąż napływają, jedna usługa zostaje zastąpiona tą samą usługą w innym języku, a reszta systemu nie może tego zauważyć.
 
-**Co wyszło:** obie wersje przechodzą te same testy i mogą się zastępować w trakcie pracy. Wersja w Go obsługuje około 3,5 raza więcej zamówień na sekundę, zużywa jedną trzecią czasu procesora na zamówienie i jedną piątą pamięci. Architektura obu wersji jest taka sama.
+**Co wyszło:** obie wersje przechodzą te same testy i mogą się zastępować w trakcie pracy. Wersja w Go obsługuje prawie cztery razy więcej zamówień na sekundę, zużywa jedną trzecią czasu procesora na zamówienie i jedną piątą pamięci. Architektura obu wersji jest taka sama.
 
 Chodzi o usługę magazynową z projektu [ecommerce-order-platform](https://github.com/MichalSalek/ecommerce-order-platform/blob/main/README.pl.md), czyli backendu sklepu internetowego. Decyduje ona, czy dla zamówienia wystarczy towaru. Brzmi to niepozornie, ale jest w tym wszystko, przez co przepisywanie usług bywa ryzykowne: wiadomości, które przychodzą dwa razy, kupujący, którzy ścigają się o ostatnie sztuki, baza danych, która przestaje odpowiadać, i inne usługi, które oczekują każdego zdarzenia w dokładnie jednej postaci.
 
@@ -25,21 +25,21 @@ Obie wersje napisali agenci kodujący według moich wymagań. To projekt do port
 
 |                                                                      |              TypeScript |                      Go |
 | -------------------------------------------------------------------- | ----------------------: | ----------------------: |
-| Zamówienia na sekundę, 1 procesor                                    |       **445** (411-463) |    **1590** (1569-1600) |
-| Zamówienia na sekundę, ćwierć procesora                              |       **120** (117-126) |       **398** (393-405) |
-| Czas procesora na zamówienie przy pełnym obciążeniu                  | **1,86 ms** (1,83-1,93) | **0,62 ms** (0,62-0,62) |
-| Czas odpowiedzi na zamówienie przy 200 zamówieniach/s, mediana       |       **17 ms** (17-17) |       **53 ms** (53-54) |
-| Czas odpowiedzi na zamówienie przy 200 zamówieniach/s, 99. percentyl |       **56 ms** (32-82) |    **104 ms** (104-104) |
-| Czas procesora na zamówienie przy 200 zamówieniach/s                 | **2,83 ms** (2,82-2,88) | **1,16 ms** (1,15-1,19) |
-| Czas odpowiedzi na GET /stock przy 1000 zapytań/s, mediana           |    **1,1 ms** (1,1-1,2) |    **1,2 ms** (1,2-1,2) |
-| Czas odpowiedzi na GET /stock przy 1000 zapytań/s, 99. percentyl     |    **2,5 ms** (2,5-4,1) |    **1,9 ms** (1,9-1,9) |
-| Czas procesora na jedno zapytanie GET                                | **0,42 ms** (0,42-0,46) | **0,28 ms** (0,28-0,29) |
-| Najwięcej pamięci pod obciążeniem                                    |   **117 MiB** (116-119) |      **24 MiB** (24-25) |
-| Pamięć w spoczynku                                                   |      **81 MiB** (81-81) |         **5 MiB** (5-5) |
-| Czas od docker start do pierwszej odpowiedzi                         | **1598 ms** (1551-1604) |    **305 ms** (299-322) |
+| Zamówienia na sekundę, 1 procesor                                    |       **393** (385-420) |    **1538** (1492-1550) |
+| Zamówienia na sekundę, ćwierć procesora                              |       **107** (103-112) |       **391** (386-393) |
+| Czas procesora na zamówienie przy pełnym obciążeniu                  | **2,06 ms** (1,98-2,10) | **0,64 ms** (0,64-0,66) |
+| Czas odpowiedzi na zamówienie przy 200 zamówieniach/s, mediana       |       **16 ms** (16-20) |          **4 ms** (4-4) |
+| Czas odpowiedzi na zamówienie przy 200 zamówieniach/s, 99. percentyl |      **32 ms** (29-391) |       **11 ms** (10-11) |
+| Czas procesora na zamówienie przy 200 zamówieniach/s                 | **3,00 ms** (2,92-3,52) | **2,24 ms** (2,20-2,36) |
+| Czas odpowiedzi na GET /stock przy 1000 zapytań/s, mediana           |    **1,0 ms** (0,9-1,0) |    **0,8 ms** (0,7-0,8) |
+| Czas odpowiedzi na GET /stock przy 1000 zapytań/s, 99. percentyl     |    **1,4 ms** (1,3-1,8) |    **1,0 ms** (0,9-1,0) |
+| Czas procesora na jedno zapytanie GET                                | **0,45 ms** (0,42-0,46) | **0,32 ms** (0,31-0,32) |
+| Najwięcej pamięci pod obciążeniem                                    |   **117 MiB** (116-121) |      **24 MiB** (24-26) |
+| Pamięć w spoczynku                                                   |      **82 MiB** (82-88) |         **5 MiB** (5-6) |
+| Czas od docker start do pierwszej odpowiedzi                         | **1548 ms** (1543-1595) |    **287 ms** (271-290) |
 | Rozmiar obrazu                                                       |                  444 MB |                   31 MB |
 
-Mediana z 5 przebiegów, w nawiasie najniższy i najwyższy wynik. AMD Ryzen 9 5950X 16-Core Processor, 2026-12-23, surowe dane w [results/2026-12-23-1433.json](results/2026-12-23-1433.json).
+Mediana z 5 przebiegów, w nawiasie najniższy i najwyższy wynik. AMD Ryzen 9 5950X 16-Core Processor, 2026-12-23, surowe dane w [results/2026-12-23-2005.json](results/2026-12-23-2005.json).
 
 <!-- /results -->
 
@@ -56,9 +56,19 @@ Teraz usługa zagląda do tabeli zaraz po zatwierdzeniu zdarzenia. Przerwa zosta
 
 <!-- relay -->
 
-Pomiar po tej zmianie dopiero powstaje.
+Przy 200 zamówieniach na sekundę, przed nią i po niej:
+
+|                                                                      | TypeScript, przedtem | TypeScript, teraz | Go, przedtem | Go, teraz |
+| -------------------------------------------------------------------- | -------------------: | ----------------: | -----------: | --------: |
+| Czas odpowiedzi na zamówienie przy 200 zamówieniach/s, mediana       |                17 ms |             16 ms |        53 ms |      4 ms |
+| Czas odpowiedzi na zamówienie przy 200 zamówieniach/s, 99. percentyl |                56 ms |             32 ms |       104 ms |     11 ms |
+| Czas procesora na zamówienie przy 200 zamówieniach/s                 |              2,83 ms |           3,00 ms |      1,16 ms |   2,24 ms |
+
+Mediany, surowe dane w [results/2026-12-23-1433.json](results/2026-12-23-1433.json) i [results/2026-12-23-2005.json](results/2026-12-23-2005.json).
 
 <!-- /relay -->
+
+Połowa odpowiedzi wersji w Go mieści się teraz w 4 ms zamiast w 53. Ceną jest czas procesora: usługa w Go wysyłała wcześniej około dwudziestu zdarzeń naraz, a teraz wysyła je w znacznie mniejszych porcjach, więc przy tym ruchu jedno zamówienie kosztuje ją prawie dwa razy więcej niż przedtem. Przy pełnym obciążeniu zdarzenia zbierają się same i koszt zamówienia prawie się nie zmienia. Między pomiarami poprawiłem też generator ruchu, co odpowiada za najwyżej jedną milisekundę.
 
 ## Jak sprawdzam, czy obie wersje działają tak samo
 
@@ -140,7 +150,6 @@ npm run report           # wpisuje najnowsze wyniki do plików README
 - Jeden komputer, jeden PostgreSQL, jeden broker Kafki, wszystko w kontenerach. Liczby porównują wersje między sobą i nic nie mówią o systemie produkcyjnym.
 - Każda część ma własne rdzenie procesora: dwa wątki dla usługi, z limitem jednego procesora albo jego ćwierci, a reszta dla bazy, brokera i generatora ruchu.
 - Pomiar zaczyna się tylko na nieobciążonym komputerze i jest powtarzany, jeśli pod koniec komputer był zajęty czymś innym. Krótkie obciążenie w środku pomiaru może jednak wpłynąć na wynik, dlatego obok mediany podaję wynik najniższy i najwyższy.
-- Czasy odpowiedzi na `GET /stock` w tym pomiarze zawierają do jednej milisekundy opóźnienia samego generatora ruchu. Generator jest już poprawiony, a pokaże to następny pomiar.
 
 ## Licencja
 
