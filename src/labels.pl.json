@@ -19,5 +19,6 @@
   "Throughput, CPU time and memory": "Przepustowość, czas procesora i pamięć",
   "Median of {runs} runs, in brackets the lowest and the highest. {cpu}, {date}, raw data in {file}.": "Mediana z {runs} przebiegów, w nawiasie najniższy i najwyższy wynik. {cpu}, {date}, surowe dane w {file}.",
   "Medians, raw data in {before} and {file}.": "Mediany, surowe dane w {before} i {file}.",
-  "The measurement after this change is still to come.": "Pomiar po tej zmianie dopiero powstaje."
+  "The measurement after this change is still to come.": "Pomiar po tej zmianie dopiero powstaje.",
+  "At 200 orders a second, before and after it:": "Przy 200 zamówieniach na sekundę, przed nią i po niej:"
 }

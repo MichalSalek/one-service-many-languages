@@ -52,7 +52,7 @@ W pierwszym pomiarze szybsza usługa miała dłuższy czas odpowiedzi. Przy 200 
 
 Obie wersje zapisują zdarzenie w tabeli razem ze zmianą stanu magazynu i dopiero stamtąd je wysyłają. Obie zaglądały do tej tabeli co 100 ms. Usługa w TypeScripcie miała tyle pracy, że prawie zawsze coś tam znajdowała, więc rzadko czekała. Usługa w Go kończyła wcześniej, zastawała pustą tabelę i czekała, chociaż kolejne zdarzenie było już w drodze. Zmiana języka tego nie poprawi, bo ta przerwa wynikała z architektury.
 
-Teraz usługa zagląda do tabeli zaraz po zatwierdzeniu zdarzenia. Przerwa została tylko dla zdarzeń, które zostawił inny proces. [Obie](https://github.com/MichalSalek/ecommerce-order-platform/commit/d253966) [wersje](https://github.com/MichalSalek/inventory-service-go/commit/6ea9fe5) dostały tę samą zmianę. Przy 200 zamówieniach na sekundę, przed nią i po niej:
+Teraz usługa zagląda do tabeli zaraz po zatwierdzeniu zdarzenia. Przerwa została tylko dla zdarzeń, które zostawił inny proces. [Obie](https://github.com/MichalSalek/ecommerce-order-platform/commit/d253966) [wersje](https://github.com/MichalSalek/inventory-service-go/commit/6ea9fe5) dostały tę samą zmianę.
 
 <!-- relay -->
 

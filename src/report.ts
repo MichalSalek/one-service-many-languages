@@ -267,7 +267,7 @@ for (const [file, language] of [
     'relay',
     path === BEFORE
       ? say(language, 'The measurement after this change is still to come.')
-      : `${relayTable(language)}\n\n${relaySource}`,
+      : `${say(language, 'At 200 orders a second, before and after it:')}\n\n${relayTable(language)}\n\n${relaySource}`,
   )
   writeFileSync(url, text)
   writeFileSync(new URL(chartFile, root), chart(language))

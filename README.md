@@ -52,7 +52,7 @@ In the first measurement the faster service had the longer response time. At 200
 
 Both versions store an event in a table together with the change of the stock, and publish it from there. Both looked at that table every 100 ms. The TypeScript service was busy enough to find something almost every time, so it rarely had to wait. The Go service finished early, found the table empty and waited, while the next event was already coming in. Another language does not repair that, because the pause was part of the design.
 
-Now a service looks at the table as soon as it has committed an event. The pause remains only for events that another process left behind. [Both](https://github.com/MichalSalek/ecommerce-order-platform/commit/d253966) [versions](https://github.com/MichalSalek/inventory-service-go/commit/6ea9fe5) got the same change. At 200 orders a second, before and after it:
+Now a service looks at the table as soon as it has committed an event. The pause remains only for events that another process left behind. [Both](https://github.com/MichalSalek/ecommerce-order-platform/commit/d253966) [versions](https://github.com/MichalSalek/inventory-service-go/commit/6ea9fe5) got the same change.
 
 <!-- relay -->
 
