@@ -1,0 +1,207 @@
+{
+  "columns": [
+    {
+      "table": "inbox_message",
+      "column": "consumer",
+      "type": "text",
+      "precision": null,
+      "nullable": false,
+      "default": null
+    },
+    {
+      "table": "inbox_message",
+      "column": "message_id",
+      "type": "uuid",
+      "precision": null,
+      "nullable": false,
+      "default": null
+    },
+    {
+      "table": "inbox_message",
+      "column": "processed_at",
+      "type": "timestamptz",
+      "precision": 3,
+      "nullable": false,
+      "default": "CURRENT_TIMESTAMP"
+    },
+    {
+      "table": "outbox_event",
+      "column": "seq",
+      "type": "int8",
+      "precision": null,
+      "nullable": false,
+      "default": "nextval('outbox_event_seq_seq'::regclass)"
+    },
+    {
+      "table": "outbox_event",
+      "column": "id",
+      "type": "uuid",
+      "precision": null,
+      "nullable": false,
+      "default": null
+    },
+    {
+      "table": "outbox_event",
+      "column": "topic",
+      "type": "text",
+      "precision": null,
+      "nullable": false,
+      "default": null
+    },
+    {
+      "table": "outbox_event",
+      "column": "payload",
+      "type": "jsonb",
+      "precision": null,
+      "nullable": false,
+      "default": null
+    },
+    {
+      "table": "outbox_event",
+      "column": "created_at",
+      "type": "timestamptz",
+      "precision": 3,
+      "nullable": false,
+      "default": "CURRENT_TIMESTAMP"
+    },
+    {
+      "table": "outbox_event",
+      "column": "published_at",
+      "type": "timestamptz",
+      "precision": 3,
+      "nullable": true,
+      "default": null
+    },
+    {
+      "table": "reservation",
+      "column": "order_id",
+      "type": "uuid",
+      "precision": null,
+      "nullable": false,
+      "default": null
+    },
+    {
+      "table": "reservation",
+      "column": "status",
+      "type": "ReservationStatus",
+      "precision": null,
+      "nullable": false,
+      "default": null
+    },
+    {
+      "table": "reservation",
+      "column": "items",
+      "type": "jsonb",
+      "precision": null,
+      "nullable": false,
+      "default": null
+    },
+    {
+      "table": "reservation",
+      "column": "created_at",
+      "type": "timestamptz",
+      "precision": 3,
+      "nullable": false,
+      "default": "CURRENT_TIMESTAMP"
+    },
+    {
+      "table": "reservation",
+      "column": "updated_at",
+      "type": "timestamptz",
+      "precision": 3,
+      "nullable": false,
+      "default": "CURRENT_TIMESTAMP"
+    },
+    {
+      "table": "stock",
+      "column": "sku",
+      "type": "text",
+      "precision": null,
+      "nullable": false,
+      "default": null
+    },
+    {
+      "table": "stock",
+      "column": "available",
+      "type": "int4",
+      "precision": null,
+      "nullable": false,
+      "default": null
+    }
+  ],
+  "constraints": [
+    {
+      "table": "inbox_message",
+      "name": "inbox_message_pkey",
+      "definition": "PRIMARY KEY (consumer, message_id)"
+    },
+    {
+      "table": "outbox_event",
+      "name": "outbox_event_pkey",
+      "definition": "PRIMARY KEY (seq)"
+    },
+    {
+      "table": "reservation",
+      "name": "reservation_pkey",
+      "definition": "PRIMARY KEY (order_id)"
+    },
+    {
+      "table": "stock",
+      "name": "stock_available_non_negative",
+      "definition": "CHECK ((available >= 0))"
+    },
+    {
+      "table": "stock",
+      "name": "stock_pkey",
+      "definition": "PRIMARY KEY (sku)"
+    }
+  ],
+  "indexes": [
+    {
+      "table": "inbox_message",
+      "name": "inbox_message_pkey",
+      "definition": "CREATE UNIQUE INDEX inbox_message_pkey ON public.inbox_message USING btree (consumer, message_id)"
+    },
+    {
+      "table": "inbox_message",
+      "name": "inbox_message_processed_at_idx",
+      "definition": "CREATE INDEX inbox_message_processed_at_idx ON public.inbox_message USING btree (processed_at)"
+    },
+    {
+      "table": "outbox_event",
+      "name": "outbox_event_id_key",
+      "definition": "CREATE UNIQUE INDEX outbox_event_id_key ON public.outbox_event USING btree (id)"
+    },
+    {
+      "table": "outbox_event",
+      "name": "outbox_event_pkey",
+      "definition": "CREATE UNIQUE INDEX outbox_event_pkey ON public.outbox_event USING btree (seq)"
+    },
+    {
+      "table": "outbox_event",
+      "name": "outbox_event_unpublished_idx",
+      "definition": "CREATE INDEX outbox_event_unpublished_idx ON public.outbox_event USING btree (seq) WHERE (published_at IS NULL)"
+    },
+    {
+      "table": "reservation",
+      "name": "reservation_pkey",
+      "definition": "CREATE UNIQUE INDEX reservation_pkey ON public.reservation USING btree (order_id)"
+    },
+    {
+      "table": "stock",
+      "name": "stock_pkey",
+      "definition": "CREATE UNIQUE INDEX stock_pkey ON public.stock USING btree (sku)"
+    }
+  ],
+  "enums": [
+    {
+      "name": "ReservationStatus",
+      "labels": [
+        "RESERVED",
+        "REJECTED",
+        "RELEASED",
+        "COMMITTED"
+      ]
+    }
+  ]
+}

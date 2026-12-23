@@ -1,0 +1,28 @@
+{
+  "name": "one-service-many-languages",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "images": "node src/images.ts",
+    "conformance": "node src/conformance.ts",
+    "bench": "node src/bench.ts",
+    "report": "node src/report.ts",
+    "typecheck": "tsc",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "dependencies": {
+    "@confluentinc/kafka-javascript": "1.11.1",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/pg": "^8.23.1",
+    "prettier": "^3.4.2",
+    "typescript": "^6.0.2"
+  },
+  "allowScripts": {
+    "@confluentinc/kafka-javascript@1.11.1": true
+  }
+}
