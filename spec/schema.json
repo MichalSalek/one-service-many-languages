@@ -196,12 +196,7 @@
   "enums": [
     {
       "name": "ReservationStatus",
-      "labels": [
-        "RESERVED",
-        "REJECTED",
-        "RELEASED",
-        "COMMITTED"
-      ]
+      "labels": ["RESERVED", "REJECTED", "RELEASED", "COMMITTED"]
     }
   ]
 }
