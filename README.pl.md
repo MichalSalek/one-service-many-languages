@@ -4,7 +4,7 @@
 
 > Ta sama usługa napisana w TypeScripcie i w Go, zestaw testów, który nie potrafi ich odróżnić, i pomiary tego, ile kosztuje różnica.
 
-"Język programowania to szczegół implementacji" łatwo powiedzieć. Tutaj sprawdzam to w praktyce, a wynik może być negatywny: w działającym systemie, w trakcie obsługi ruchu, jedna usługa zostaje zastąpiona tą samą usługą w innym języku, a reszta systemu nie może tego zauważyć.
+"Język programowania to szczegół implementacji" łatwo powiedzieć. Tutaj sprawdzam to w praktyce: w działającym systemie, w trakcie obsługi ruchu, jedna usługa zostaje zastąpiona tą samą usługą w innym języku, a reszta systemu nie może tego zauważyć.
 
 Chodzi o usługę magazynową z projektu [ecommerce-order-platform](https://github.com/MichalSalek/ecommerce-order-platform). Decyduje ona, czy dla zamówienia starczy towaru. Brzmi to niepozornie, ale jest w tym wszystko, przez co przepisywanie usług bywa ryzykowne: wiadomości z Kafki, które przychodzą dwa razy, kupujący, którzy ścigają się o ostatnie sztuki, baza danych, która znika, i inne usługi, które oczekują każdego zdarzenia w dokładnie jednej postaci.
 
@@ -28,7 +28,7 @@ flowchart LR
 
 1. [spec/behaviour.md](spec/behaviour.md) opisuje zwykłymi zdaniami, co robi usługa. Nie ma tam nazwy żadnego języka.
 2. [conformance/service.test.ts](conformance/service.test.ts) ma test do każdego zdania o pojedynczej instancji. Uruchamia kontener i rozmawia z nim przez HTTP, Kafkę i SQL, więc nic nie wie o kodzie w środku.
-3. [conformance/agreement.test.ts](conformance/agreement.test.ts) nie polega na tym, co sam wymyśliłem. Losowo psuje 4000 poprawnych wiadomości, daje te same obu wersjom i porównuje, które z nich zostały przyjęte.
+3. [conformance/agreement.test.ts](conformance/agreement.test.ts) nie korzysta z listy przypadków. Losowo psuje 4000 poprawnych wiadomości, daje te same obu wersjom i porównuje, które z nich zostały przyjęte.
 4. [conformance/mixed.test.ts](conformance/mixed.test.ts) uruchamia po jednej instancji każdej wersji **w tej samej grupie konsumentów i na tej samej bazie**, sprzedaje 300 sztuk sześciuset kupującym, a potem wymienia obie instancje po kolei, podczas gdy zamówienia wciąż napływają. Każde zamówienie i tak dostaje dokładnie jedną odpowiedź.
 
 Ostatni krok pokazuje, jak wygląda stopniowe przepisywanie usługi w praktyce. Każda z dwóch usług może działać poprawnie, a mimo to nie potrafić pracować razem z drugą.
@@ -46,9 +46,9 @@ Samo przepisanie kodu wymagało mniej pracy niż ustalenie, co oryginał gwarant
 | `localeCompare` i porównanie bajtów inaczej ustawiają `a_b` i `a-b`                                     | Dwie instancje blokują te same dwa produkty w odwrotnej kolejności i czekają na siebie nawzajem |
 | Klient Kafki w Node czyta nowe wiadomości tylko wtedy, gdy żadna partycja nie jest zajęta               | Ponawianie wewnątrz handlera, nieszkodliwe w Go, w Node zatrzymuje wszystkie partycje           |
 
-Różnica z `localeCompare` była błędem oryginału. Z wersją sprzed [poprawki](https://github.com/MichalSalek/ecommerce-order-platform/commit/989f5a3) test 6.2 kończy się po minucie z 66 deadlockami i odpowiedzią na 97 z 400 zamówień, a teraz nie ma ani jednego. Od kolejności blokad zależy współpraca instancji, więc nie może ona zależeć od ustawień językowych.
+Różnica z `localeCompare` była błędem oryginału. Z wersją sprzed [poprawki](https://github.com/MichalSalek/ecommerce-order-platform/commit/989f5a3) test 6.2 kończy się po minucie z 66 deadlockami i odpowiedzią na 97 z 400 zamówień, a teraz nie ma ani jednego. (Żeby to zobaczyć, wpisz `eb626f6` jako commit wersji w TypeScripcie w [implementations.json](implementations.json).) Od kolejności blokad zależy współpraca instancji, więc nie może ona zależeć od ustawień językowych.
 
-Losowo zepsute wiadomości pokazały to, czego zabrakło na mojej liście: pole podane dwa razy, w którym Go oceniało pierwszą wartość, choć liczy się tylko ostatnia, oraz limit długości, który liczyłem w złej jednostce. Po poprawkach obie wersje zgadzają się co do wszystkich 16 000 wiadomości z czterech uruchomień.
+Losowo zepsute wiadomości pokazały to, czego zabrakło na liście przypadków: pole podane dwa razy, w którym Go oceniało pierwszą wartość, choć liczy się tylko ostatnia, oraz limit długości, który liczyłem w złej jednostce. Po poprawkach obie wersje zgadzają się co do wszystkich 16 000 wiadomości z czterech uruchomień.
 
 ## Co się nie zmienia
 

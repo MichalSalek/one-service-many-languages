@@ -4,7 +4,7 @@
 
 > The same service written in TypeScript and in Go, a test suite that cannot tell them apart, and measurements of what the difference costs.
 
-"A programming language is an implementation detail" is easy to say. Here it is put to a test that can fail: one service of a running system is replaced by the same service in another language, under traffic, and nobody else in the system may notice.
+"A programming language is an implementation detail" is easy to say. Here it is put to a test: in a running system, under traffic, one service is replaced by the same service in another language, and nobody else in the system may notice.
 
 The service is the inventory of [ecommerce-order-platform](https://github.com/MichalSalek/ecommerce-order-platform). It decides whether an order gets its stock. That sounds small, but it involves everything that makes such a rewrite risky: Kafka messages that arrive twice, buyers who compete for the last units, a database that goes away, and other services that expect every event in exactly one form.
 
@@ -28,7 +28,7 @@ flowchart LR
 
 1. [spec/behaviour.md](spec/behaviour.md) says in plain sentences what the service does. It names no language.
 2. [conformance/service.test.ts](conformance/service.test.ts) has a test for every sentence about a single instance. It starts a container and talks to it over HTTP, Kafka and SQL, so it knows nothing about the code inside.
-3. [conformance/agreement.test.ts](conformance/agreement.test.ts) does not rely on what I thought of. It damages 4000 valid messages at random, gives the same ones to both implementations and compares which they accept.
+3. [conformance/agreement.test.ts](conformance/agreement.test.ts) does not rely on a list of cases. It damages 4000 valid messages at random, gives the same ones to both implementations and compares which they accept.
 4. [conformance/mixed.test.ts](conformance/mixed.test.ts) starts one instance of each implementation in **the same consumer group on the same database**, sells 300 units to 600 buyers, and then replaces both instances one after the other while orders keep coming. Every order still gets exactly one answer.
 
 The last step is what a gradual rewrite looks like in practice. Two services can each be correct and still not be able to work together.
@@ -46,9 +46,9 @@ Translating the code was the smaller part of the work. The larger part was findi
 | `localeCompare` and a byte comparison sort `a_b` and `a-b` differently                             | Two instances lock the same two products in opposite order and block each other |
 | Node's Kafka client reads new messages only while no handler holds a partition                     | A retry inside the handler, harmless in Go, stops every partition in Node       |
 
-The row with `localeCompare` was a fault of the original. With the version before the [fix](https://github.com/MichalSalek/ecommerce-order-platform/commit/989f5a3), test 6.2 ends with 66 deadlocks in a minute and 97 of 400 orders answered; now there are none. The order of locks is part of the contract between instances, so it must not depend on a locale.
+The row with `localeCompare` was a fault of the original. With the version before the [fix](https://github.com/MichalSalek/ecommerce-order-platform/commit/989f5a3), test 6.2 ends with 66 deadlocks in a minute and 97 of 400 orders answered; now there are none. (To see it, put `eb626f6` as the TypeScript commit in [implementations.json](implementations.json).) The order of locks is part of the contract between instances, so it must not depend on a locale.
 
-The damaged messages found what my own list had missed: a field given twice, where Go judged the first copy although only the last one counts, and a length limit that I had counted in the wrong unit. After the fixes the two agree on all 16 000 messages of the four seeds I ran.
+The damaged messages found what the list of cases had missed: a field given twice, where Go judged the first copy although only the last one counts, and a length limit that I had counted in the wrong unit. After the fixes the two agree on all 16 000 messages of the four seeds I ran.
 
 ## What stays the same
 
