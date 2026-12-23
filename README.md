@@ -46,7 +46,7 @@ Translating the code was the smaller part of the work. The larger part was findi
 | `localeCompare` and a byte comparison sort `a_b` and `a-b` differently                             | Two instances lock the same two products in opposite order and block each other |
 | Node's Kafka client reads new messages only while no handler holds a partition                     | A retry inside the handler, harmless in Go, stops every partition in Node       |
 
-The row with `localeCompare` was a fault of the original. With the version before the [fix](https://github.com/MichalSalek/ecommerce-order-platform/commit/989f5a3), test 6.2 ends with 66 deadlocks in a minute and 97 of 400 orders answered; now there are none. (To see it, put `eb626f6` as the TypeScript commit in [implementations.json](implementations.json).) The order of locks is part of the contract between instances, so it must not depend on a locale.
+The row with `localeCompare` was a fault of the original. With the version before the [fix](https://github.com/MichalSalek/ecommerce-order-platform/commit/989f5a3), test 6.2 counts between 9 and 66 deadlocks from run to run, and the orders take up to a minute; now there are none, and they take seconds. (To see it, put `eb626f6` as the TypeScript commit in [implementations.json](implementations.json).) The order of locks is part of the contract between instances, so it must not depend on a locale.
 
 The damaged messages found what the list of cases had missed: a field given twice, where Go judged the first copy although only the last one counts, and a length limit that I had counted in the wrong unit. After the fixes the two agree on all 16 000 messages of the four seeds I ran.
 
