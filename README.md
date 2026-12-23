@@ -33,6 +33,8 @@ flowchart LR
 
 The last step is what a gradual rewrite looks like in practice. Two services can each be correct and still not be able to work together.
 
+The same exchange also ran on Kubernetes, in the whole platform. A rolling update put the Go service in place of the TypeScript one while 315 orders were placed, and a second one brought the original back during another 343. Every order was confirmed and paid once, and the stock went down by exactly that many units ([raw result](results/2026-12-23-cluster.json)).
+
 ## What would have gone wrong
 
 Translating the code was the smaller part of the work. The larger part was finding out what the original promised without saying so. Each of these is easy to miss in a review and breaks a running system:

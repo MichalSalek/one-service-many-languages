@@ -33,6 +33,8 @@ flowchart LR
 
 Ostatni krok pokazuje, jak wygląda stopniowe przepisywanie usługi w praktyce. Każda z dwóch usług może działać poprawnie, a mimo to nie potrafić pracować razem z drugą.
 
+Tę samą wymianę przeprowadziłem też na Kubernetesie, w całej platformie. Rolling update zastąpił usługę w TypeScripcie wersją w Go, podczas gdy klienci złożyli 315 zamówień, a kolejny przywrócił oryginał podczas następnych 343. Każde zamówienie zostało potwierdzone i opłacone dokładnie raz, a stan magazynu zmniejszył się dokładnie o tyle sztuk ([surowy wynik](results/2026-12-23-cluster.json)).
+
 ## Co poszłoby nie tak
 
 Samo przepisanie kodu wymagało mniej pracy niż ustalenie, co oryginał gwarantował, choć nigdzie tego nie zapisano. Każdą z poniższych różnic łatwo przeoczyć w code review, a każda psuje działający system:

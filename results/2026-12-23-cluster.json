@@ -1,0 +1,46 @@
+{
+  "date": "2026-12-23T18:48:40Z",
+  "what": "A rolling update of the inventory deployment on a kind cluster (three nodes, two pods, Kafka with SCRAM and ACLs) while orders are placed through the gateway; scripts/replace.sh of inventory-service-go under scripts/under-load.ts of ecommerce-order-platform",
+  "machine": {
+    "cpu": "AMD Ryzen 9 5950X 16-Core Processor",
+    "threads": 16,
+    "memoryGB": 41,
+    "kernel": "6.18.58.1-microsoft-standard-WSL2"
+  },
+  "commits": {
+    "typescript": "8dcaf942738af9673c08ce3e1e15cc8388901cda",
+    "go": "f1ff6721a72a97d4c52857c6fc34b7de1c6b0398"
+  },
+  "runs": [
+    {
+      "direction": "TypeScript to Go",
+      "commandExit": 0,
+      "seconds": 15,
+      "responses": {
+        "201": 315
+      },
+      "orders": 315,
+      "states": {
+        "CONFIRMED": 315
+      },
+      "paymentMismatches": {},
+      "stockTaken": 315,
+      "ok": true
+    },
+    {
+      "direction": "Go to TypeScript",
+      "commandExit": 0,
+      "seconds": 13,
+      "responses": {
+        "201": 343
+      },
+      "orders": 343,
+      "states": {
+        "CONFIRMED": 343
+      },
+      "paymentMismatches": {},
+      "stockTaken": 343,
+      "ok": true
+    }
+  ]
+}
