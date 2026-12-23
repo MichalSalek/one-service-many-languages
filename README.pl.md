@@ -27,26 +27,28 @@ flowchart LR
 ## Jak sprawdzam, czy obie wersje działają tak samo
 
 1. [spec/behaviour.md](spec/behaviour.md) opisuje zwykłymi zdaniami, co robi usługa. Nie ma tam nazwy żadnego języka.
-2. [conformance/service.test.ts](conformance/service.test.ts) ma test do każdego z tych zdań. Uruchamia kontener i rozmawia z nim przez HTTP, Kafkę i SQL, więc nic nie wie o kodzie w środku.
-3. [conformance/mixed.test.ts](conformance/mixed.test.ts) idzie dalej. Uruchamia po jednej instancji każdej wersji **w tej samej grupie konsumentów i na tej samej bazie**, sprzedaje 300 sztuk sześciuset kupującym, a potem wymienia obie instancje po kolei, podczas gdy zamówienia wciąż napływają. Każde zamówienie i tak dostaje dokładnie jedną odpowiedź.
+2. [conformance/service.test.ts](conformance/service.test.ts) ma test do każdego zdania o pojedynczej instancji. Uruchamia kontener i rozmawia z nim przez HTTP, Kafkę i SQL, więc nic nie wie o kodzie w środku.
+3. [conformance/agreement.test.ts](conformance/agreement.test.ts) nie polega na tym, co sam wymyśliłem. Losowo psuje 4000 poprawnych wiadomości, daje te same obu wersjom i porównuje, które z nich zostały przyjęte.
+4. [conformance/mixed.test.ts](conformance/mixed.test.ts) uruchamia po jednej instancji każdej wersji **w tej samej grupie konsumentów i na tej samej bazie**, sprzedaje 300 sztuk sześciuset kupującym, a potem wymienia obie instancje po kolei, podczas gdy zamówienia wciąż napływają. Każde zamówienie i tak dostaje dokładnie jedną odpowiedź.
 
-Trzeci krok pokazuje, jak wygląda stopniowe przepisywanie usługi w praktyce, i jest z nich najtrudniejszy. Każda z dwóch usług może działać poprawnie, a mimo to nie potrafić pracować razem z drugą.
+Ostatni krok pokazuje, jak wygląda stopniowe przepisywanie usługi w praktyce. Każda z dwóch usług może działać poprawnie, a mimo to nie potrafić pracować razem z drugą.
 
 ## Co poszłoby nie tak
 
 Samo przepisanie kodu wymagało mniej pracy niż ustalenie, co oryginał gwarantował, choć nigdzie tego nie zapisano. Każdą z poniższych różnic łatwo przeoczyć w code review, a każda psuje działający system:
 
-| Różnica                                                                                             | Co by się stało                                                                                 |
-| --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| Pierwsza biblioteka JSON w Go nie rozróżnia wielkości liter w nazwach pól, a JavaScript rozróżnia   | Jedna usługa przyjmuje wiadomość, którą druga odrzuca                                           |
-| JavaScript uznaje `1.0` i `1e3` za liczby całkowite, a pole typu całkowitego w Go ich nie przyjmuje | Poprawne zamówienia trafiają na dead-letter topic                                               |
-| Parser w Go przyjmuje UUID w nawiasach klamrowych albo bez myślników, a Zod go odrzuca              | W bazie są identyfikatory, których inne usługi nie przeczytają                                  |
-| Klienci Kafki domyślnie inaczej dzielą partycje między instancje                                    | Nowa instancja w ogóle nie dołączy do grupy starej                                              |
-| Klienci Kafki mogą inaczej liczyć hash klucza                                                       | Dwa zdarzenia jednego zamówienia trafiają na różne partycje i się wyprzedzają                   |
-| `localeCompare` i porównanie bajtów inaczej ustawiają `a-b` i `aa`                                  | Dwie instancje blokują te same dwa produkty w odwrotnej kolejności i czekają na siebie nawzajem |
-| Klient Kafki w Node czyta nowe wiadomości tylko wtedy, gdy żadna partycja nie jest zajęta           | Ponawianie wewnątrz handlera, nieszkodliwe w Go, w Node zatrzymuje wszystkie partycje           |
+| Różnica                                                                                                 | Co by się stało                                                                                 |
+| ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Starszy pakiet `encoding/json` w Go nie rozróżnia wielkości liter w nazwach pól, a JavaScript rozróżnia | Jedna usługa przyjmuje wiadomość, którą druga odrzuca                                           |
+| JavaScript uznaje `1.0` i `1e3` za liczby całkowite, a pole typu całkowitego w Go ich nie przyjmuje     | Poprawne zamówienia trafiają na dead-letter topic                                               |
+| Parser w Go przyjmuje UUID w nawiasach klamrowych albo bez myślników, a Zod go odrzuca                  | W odpowiedziach są identyfikatory, które inne usługi odrzucają                                  |
+| Oba klienty Kafki domyślnie inaczej dzielą partycje między instancje                                    | Nowa instancja w ogóle nie dołączy do grupy starej                                              |
+| `localeCompare` i porównanie bajtów inaczej ustawiają `a_b` i `a-b`                                     | Dwie instancje blokują te same dwa produkty w odwrotnej kolejności i czekają na siebie nawzajem |
+| Klient Kafki w Node czyta nowe wiadomości tylko wtedy, gdy żadna partycja nie jest zajęta               | Ponawianie wewnątrz handlera, nieszkodliwe w Go, w Node zatrzymuje wszystkie partycje           |
 
-Dwie kolejne różnice wyszły dopiero po uruchomieniu testów na obu wersjach: znacznik czasu bez sekund, który moja wersja w Go przyjmowała, i pole podane dwa razy, które odrzucała. Wiersz o `localeCompare` skończył się [zmianą w oryginale](https://github.com/MichalSalek/ecommerce-order-platform/commit/989f5a3): kolejność blokad jest częścią umowy między instancjami, więc nie może zależeć od ustawień językowych.
+Różnica z `localeCompare` była błędem oryginału. Z wersją sprzed [poprawki](https://github.com/MichalSalek/ecommerce-order-platform/commit/989f5a3) test 6.2 kończy się po minucie z 66 deadlockami i odpowiedzią na 97 z 400 zamówień, a teraz nie ma ani jednego. Od kolejności blokad zależy współpraca instancji, więc nie może ona zależeć od ustawień językowych.
+
+Losowo zepsute wiadomości pokazały to, czego zabrakło na mojej liście: pole podane dwa razy, w którym Go oceniało pierwszą wartość, choć liczy się tylko ostatnia, oraz limit długości, który liczyłem w złej jednostce. Po poprawkach obie wersje zgadzają się co do wszystkich 16 000 wiadomości z czterech uruchomień.
 
 ## Co się nie zmienia
 
@@ -66,30 +68,62 @@ Projekt rozwiązania nie zależy od języka, więc drugą wersję mogłem oprze�
 
 **Sprawdzanie danych.** Zod opisuje zdarzenie w kilku linijkach, a TypeScript wyprowadza z tego typ. W Go najpierw jest typ, a zasady są kodem, dłuższym i bardziej dosłownym. Żaden kompilator nie widzi tego, co przychodzi z Kafki.
 
-**Zależności.** Usługa w Go to jeden plik o rozmiarze 25 MB na prawie pustym obrazie, z 39 modułami w środku. Wersja w TypeScripcie potrzebuje Node.js i 187 pakietów, ale Nest i Prisma dały jej też stronę Swagger, zapytania SQL w śladach i narzędzie do schematu bazy, z których wersja w Go zrezygnowała.
+**Zależności.** Usługa w Go to jeden plik o rozmiarze 25 MB na prawie pustym obrazie, z 39 modułami w środku. Wersja w TypeScripcie potrzebuje Node.js i około 170 pakietów, ale Nest i Prisma dały jej też stronę Swagger, zapytania SQL w śladach i narzędzie do schematu bazy, z których wersja w Go zrezygnowała.
 
 ## Ile to kosztuje
 
 <!-- results -->
+
+![Przepustowość, czas procesora i pamięć](results/chart.pl.svg)
+
+|                                                   |              TypeScript |                      Go |
+| ------------------------------------------------- | ----------------------: | ----------------------: |
+| Zamówienia na sekundę, 1 procesor                 |       **445** (411-463) |    **1590** (1569-1600) |
+| Zamówienia na sekundę, ćwierć procesora           |       **120** (117-126) |       **398** (393-405) |
+| Czas procesora na jedno zamówienie                | **1,86 ms** (1,83-1,93) | **0,62 ms** (0,62-0,62) |
+| Odpowiedź na zamówienie przy 200/s, mediana       |       **17 ms** (17-17) |       **53 ms** (53-54) |
+| Odpowiedź na zamówienie przy 200/s, 99. percentyl |       **56 ms** (32-82) |    **104 ms** (104-104) |
+| Czas procesora na zamówienie przy 200/s           | **2,83 ms** (2,82-2,88) | **1,16 ms** (1,15-1,19) |
+| GET /stock przy 1000/s, mediana                   |    **1,1 ms** (1,1-1,2) |    **1,2 ms** (1,2-1,2) |
+| GET /stock przy 1000/s, 99. percentyl             |    **2,5 ms** (2,5-4,1) |    **1,9 ms** (1,9-1,9) |
+| Czas procesora na jedno GET                       | **0,42 ms** (0,42-0,46) | **0,28 ms** (0,28-0,29) |
+| Najwięcej pamięci pod obciążeniem                 |    **117 MB** (116-119) |       **24 MB** (24-25) |
+| Pamięć w spoczynku                                |       **81 MB** (81-81) |          **5 MB** (5-5) |
+| Od startu do pierwszej odpowiedzi                 | **1598 ms** (1551-1604) |    **305 ms** (299-322) |
+| Rozmiar obrazu                                    |                  567 MB |                   40 MB |
+
+Mediana z 5 przebiegów, w nawiasie najniższy i najwyższy wynik. AMD Ryzen 9 5950X 16-Core Processor, 2026-12-23, surowe dane w [results/2026-12-23-1433.json](results/2026-12-23-1433.json).
+
 <!-- /results -->
 
 Jak to czytać:
 
-- **Odpowiedzi są takie same, ale koszt jest inny.** Usługa w Go wykonuje tę samą pracę za ułamek czasu procesora i pamięci. Gdy procesora jest dużo, tego nie widać. Przy ćwierci procesora, co w klastrach jest częstym ustawieniem, decyduje to o liczbie instancji, za które się płaci.
-- **Większa szybkość nie oznaczała szybszych odpowiedzi.** Obie wersje szukają nowych zdarzeń do wysłania, a gdy ich nie ma, czekają 100 ms. Usługa w Go kończy wcześniej, nie znajduje kolejnych zdarzeń i częściej czeka, dlatego przy umiarkowanym ruchu jej odpowiedzi mogą przychodzić później. Wynika to z architektury, więc zmiana języka tego nie poprawi.
+- **Odpowiedzi są takie same, ale koszt jest inny.** Usługa w Go wykonuje tę samą pracę, zużywając około jednej trzeciej czasu procesora i ułamek pamięci. Dopóki obie nadążają, nikt z zewnątrz nie widzi różnicy. Przy pełnym obciążeniu widać ją zarówno na całym procesorze, jak i na jego ćwierci, co w klastrach jest częstym ustawieniem. Od tego zależy wtedy liczba instancji, za które się płaci.
 - **To porównanie dwóch zestawów narzędzi, a nie samych języków.** Usługa w TypeScripcie używa frameworka i ORM, a usługa w Go nie. Wersja w czystym Node.js byłaby gdzieś pomiędzy.
+
+## Co zmienił pomiar
+
+W pierwszym pomiarze szybsza usługa odpowiadała później. Przy 200 zamówieniach na sekundę połowa jej odpowiedzi zajmowała ponad 50 ms, trzy razy dłużej niż w wersji w TypeScripcie.
+
+Obie wersje zapisują zdarzenie w tabeli i dopiero stamtąd je wysyłają, a do tabeli zaglądały co 100 ms. Usługa w TypeScripcie miała tyle pracy, że prawie zawsze coś tam znajdowała, więc rzadko czekała. Usługa w Go kończyła wcześniej, zastawała pustą tabelę i czekała, podczas gdy przychodziło kolejne zdarzenie. Zmiana języka tego nie poprawi, bo ta przerwa wynikała z architektury.
+
+Teraz usługa zagląda do tabeli zaraz po zatwierdzeniu zdarzenia, a przerwa została tylko dla zdarzeń, które zostawił inny proces. Zmiana jest taka sama w [obu](https://github.com/MichalSalek/ecommerce-order-platform/commit/d253966) [wersjach](https://github.com/MichalSalek/inventory-service-go/commit/6ea9fe5):
+
+<!-- relay -->
+
+<!-- /relay -->
 
 Język był więc szczegółem dla wszystkich, którzy korzystają z usługi, i prawdziwym wyborem dla tego, kto ją utrzymuje i za nią płaci.
 
 ## Uruchomienie
 
-Potrzebne są: Docker, Node.js 24, Go 1.27 do generatora ruchu, a do pomiarów także Linux.
+Potrzebne są Docker i Node.js 24. Do pomiarów potrzebne są jeszcze Go 1.27, w którym napisany jest generator ruchu, oraz Linux i 16 wątków procesora.
 
 ```bash
 npm ci
 npm run images           # buduje każdą wersję z commita podanego w implementations.json
-npm run conformance      # obie wersje osobno, potem obie razem
-npm run bench            # około 30 minut na nieobciążonym komputerze
+npm run conformance      # każda wersja osobno, potem każda para
+npm run bench            # około 45 minut na nieobciążonym komputerze
 npm run report           # wpisuje najnowsze wyniki do plików README
 ```
 

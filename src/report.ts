@@ -26,8 +26,8 @@ const median = (values: number[]) => {
   return sorted.length % 2 ? sorted[middle]! : (sorted[middle - 1]! + sorted[middle]!) / 2
 }
 
-function measured(implementation: string, scenario: string, key: string) {
-  const values = results.runs
+function measured(implementation: string, scenario: string, key: string, from = results) {
+  const values = from.runs
     .filter((r) => r.implementation === implementation && r.scenario === scenario)
     .map((r) => r.result[key]!)
   return { median: median(values), low: Math.min(...values), high: Math.max(...values) }
@@ -82,6 +82,13 @@ const rows: Row[] = [
     scenario: 'steady',
     key: 'p99Ms',
     digits: 0,
+    unit: ' ms',
+  },
+  {
+    label: { en: 'CPU time for one order at 200/s', pl: 'Czas procesora na zamówienie przy 200/s' },
+    scenario: 'steady',
+    key: 'cpuMsPerRequest',
+    digits: 2,
     unit: ' ms',
   },
   {
@@ -151,31 +158,35 @@ function chart(language: 'en' | 'pl'): string {
   const shown = rows.filter(
     (r) => ['perSecond', 'cpuMsPerOrder', 'peakMemoryMB'].includes(r.key ?? '') && r.scenario === 'drain',
   )
-  const colours = ['#6D3FD1', '#0E9F8E', '#E07A1F', '#256CC0']
+  const better = { en: ['more is better', 'less is better'], pl: ['więcej znaczy lepiej', 'mniej znaczy lepiej'] }
+  const colours = ['#8B62E8', '#0E9F8E', '#E07A1F', '#3B82D6']
   const width = 760
-  const left = 250
   const bar = 18
-  const gap = 34
-  const height = shown.length * (implementations.length * (bar + 4) + gap) + 10
+  const step = bar + 4
   const value = (id: string, row: Row) => measured(id, row.scenario!, row.key!).median
-  let y = 10
+  let y = 16
   const parts: string[] = []
   for (const row of shown) {
     const most = Math.max(...implementations.map((i) => value(i.id, row)))
-    parts.push(`<text x="0" y="${y + 14}" class="label">${row.label[language]}</text>`)
+    parts.push(
+      `<text x="0" y="${y}"><tspan class="label">${row.label[language]}</tspan><tspan dx="10" class="hint">${better[language][row.higherIsBetter ? 0 : 1]}</tspan></text>`,
+    )
+    y += 10
     for (const [n, i] of implementations.entries()) {
       const v = value(i.id, row)
-      const length = Math.max(2, (v / most) * (width - left - 150))
+      const length = Math.max(2, (v / most) * (width - 170))
+      const text = language === 'pl' ? v.toFixed(row.digits).replace('.', ',') : v.toFixed(row.digits)
       parts.push(
-        `<rect x="${left}" y="${y}" width="${length.toFixed(1)}" height="${bar}" rx="3" fill="${colours[n]}"/>`,
-        `<text x="${left + length + 8}" y="${y + 14}" class="value">${i.title}, ${language === 'pl' ? v.toFixed(row.digits).replace('.', ',') : v.toFixed(row.digits)}${row.unit}</text>`,
+        `<rect x="0" y="${y}" width="${length.toFixed(1)}" height="${bar}" rx="3" fill="${colours[n]}"/>`,
+        `<text x="${(length + 8).toFixed(1)}" y="${y + 14}">${i.title}, ${text}${row.unit}</text>`,
       )
-      y += bar + 4
+      y += step
     }
-    y += gap - 12
+    y += 26
   }
+  const height = y - 30
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" role="img">
-<style>text{font:14px system-ui,sans-serif;fill:#1f2328}.label{font-weight:600}@media(prefers-color-scheme:dark){text{fill:#e6edf3}}</style>
+<style>text{font:14px system-ui,sans-serif;fill:#1f2328}.label{font-weight:600}.hint{font-size:13px;opacity:.75}@media(prefers-color-scheme:dark){text{fill:#e6edf3}}</style>
 ${parts.join('\n')}
 </svg>
 `
@@ -185,20 +196,52 @@ const source = {
   en: `Median of ${results.runs.filter((r) => r.scenario === 'drain').length / implementations.length} runs, in brackets the lowest and the highest. ${results.machine.cpu}, ${results.date.slice(0, 10)}, raw data in [${path}](${path}).`,
   pl: `Mediana z ${results.runs.filter((r) => r.scenario === 'drain').length / implementations.length} przebiegów, w nawiasie najniższy i najwyższy wynik. ${results.machine.cpu}, ${results.date.slice(0, 10)}, surowe dane w [${path}](${path}).`,
 }
+// The runs before and after the relay stopped waiting for its next poll.
+const BEFORE = 'results/2026-12-23-1433.json'
+const before = JSON.parse(readFileSync(new URL(BEFORE, root), 'utf8')) as Results
+
+function relayTable(language: 'en' | 'pl'): string {
+  const wanted = rows.filter((r) => r.scenario === 'steady')
+  const header = { en: ['before', 'after'], pl: ['przedtem', 'teraz'] }[language]
+  const columns = implementations.filter((i) => before.runs.some((r) => r.implementation === i.id))
+  const cell = (from: Results, id: string, row: Row) => {
+    const { median } = measured(id, row.scenario!, row.key!, from)
+    return `${language === 'pl' ? median.toFixed(row.digits).replace('.', ',') : median.toFixed(row.digits)}${row.unit}`
+  }
+  return [
+    `| | ${columns.flatMap((i) => header.map((h) => `${i.title}, ${h}`)).join(' | ')} |`,
+    `| --- | ${columns.flatMap(() => ['---:', '---:']).join(' | ')} |`,
+    ...wanted.map(
+      (row) =>
+        `| ${row.label[language]} | ${columns.flatMap((i) => [cell(before, i.id, row), cell(results, i.id, row)]).join(' | ')} |`,
+    ),
+  ].join('\n')
+}
+
+const relaySource = {
+  en: `Medians, raw data in [${BEFORE}](${BEFORE}) and [${path}](${path}).`,
+  pl: `Mediany, surowe dane w [${BEFORE}](${BEFORE}) i [${path}](${path}).`,
+}
+
+/** Puts text between two markers of a README. */
+function fill(text: string, name: string, content: string): string {
+  const [start, end] = [`<!-- ${name} -->`, `<!-- /${name} -->`]
+  const [from, to] = [text.indexOf(start), text.indexOf(end)]
+  if (from < 0 || to < from) throw new Error(`no ${start} block`)
+  return `${text.slice(0, from + start.length)}\n\n${content}\n\n${text.slice(to)}`
+}
+
 for (const [file, language] of [
   ['README.md', 'en'],
   ['README.pl.md', 'pl'],
 ] as const) {
   const url = new URL(file, root)
-  const text = readFileSync(url, 'utf8')
-  const [before, rest] = text.split('<!-- results -->\n')
-  const [, after] = (rest ?? '').split('<!-- /results -->')
-  if (after === undefined) throw new Error(`${file} has no <!-- results --> block`)
   const alt = language === 'en' ? 'Throughput, CPU time and memory' : 'Przepustowość, czas procesora i pamięć'
-  writeFileSync(
-    url,
-    `${before}<!-- results -->\n\n![${alt}](results/chart.${language}.svg)\n\n${table(language)}\n\n${source[language]}\n\n<!-- /results -->${after}`,
-  )
-  writeFileSync(new URL(`results/chart.${language}.svg`, root), chart(language))
+  const chartFile = `results/chart.${language}.svg`
+  let text = readFileSync(url, 'utf8')
+  text = fill(text, 'results', `![${alt}](${chartFile})\n\n${table(language)}\n\n${source[language]}`)
+  text = fill(text, 'relay', path === BEFORE ? '' : `${relayTable(language)}\n\n${relaySource[language]}`)
+  writeFileSync(url, text)
+  writeFileSync(new URL(chartFile, root), chart(language))
 }
 console.log(table('en'))

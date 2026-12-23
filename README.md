@@ -27,26 +27,28 @@ flowchart LR
 ## How the sameness is checked
 
 1. [spec/behaviour.md](spec/behaviour.md) says in plain sentences what the service does. It names no language.
-2. [conformance/service.test.ts](conformance/service.test.ts) has a test for each of those sentences. It starts a container and talks to it over HTTP, Kafka and SQL, so it knows nothing about the code inside.
-3. [conformance/mixed.test.ts](conformance/mixed.test.ts) goes further. It starts one instance of each implementation in **the same consumer group on the same database**, sells 300 units to 600 buyers, and then replaces both instances one after the other while orders keep coming. Every order still gets exactly one answer.
+2. [conformance/service.test.ts](conformance/service.test.ts) has a test for every sentence about a single instance. It starts a container and talks to it over HTTP, Kafka and SQL, so it knows nothing about the code inside.
+3. [conformance/agreement.test.ts](conformance/agreement.test.ts) does not rely on what I thought of. It damages 4000 valid messages at random, gives the same ones to both implementations and compares which they accept.
+4. [conformance/mixed.test.ts](conformance/mixed.test.ts) starts one instance of each implementation in **the same consumer group on the same database**, sells 300 units to 600 buyers, and then replaces both instances one after the other while orders keep coming. Every order still gets exactly one answer.
 
-The third step is what a gradual rewrite looks like in practice, and it is the strictest one. Two services can each be correct and still not be able to work together.
+The last step is what a gradual rewrite looks like in practice. Two services can each be correct and still not be able to work together.
 
 ## What would have gone wrong
 
-Most of the work was not translating code. It was finding out what the original promised without saying so. Each of these passes a review and breaks a running system:
+Translating the code was the smaller part of the work. The larger part was finding out what the original promised without saying so. Each of these is easy to miss in a review and breaks a running system:
 
-| What differs                                                                            | What it would have done                                                         |
-| --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| Go's first JSON package matches field names without regard to case, JavaScript does not | One service accepts a message that the other one sends to the dead-letter topic |
-| JavaScript reads `1.0` and `1e3` as whole numbers, a Go integer field refuses them      | Valid orders end up on the dead-letter topic                                    |
-| A UUID in braces or without hyphens is fine for Go's parser and invalid for Zod         | The database holds ids the other services cannot read                           |
-| Kafka clients choose different defaults for dividing partitions among instances         | The new instance cannot join the group of the old one at all                    |
-| Kafka clients may hash a key differently                                                | Two events of one order land on different partitions and overtake each other    |
-| `localeCompare` and a byte comparison sort `a-b` and `aa` differently                   | Two instances lock the same two products in opposite order and block each other |
-| Node's Kafka client reads new messages only while no handler holds a partition          | A retry inside the handler, harmless in Go, stops every partition in Node       |
+| What differs                                                                                       | What it would have done                                                         |
+| -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Go's older package `encoding/json` matches field names without regard to case, JavaScript does not | One service accepts a message that the other one sends to the dead-letter topic |
+| JavaScript reads `1.0` and `1e3` as whole numbers, a Go integer field refuses them                 | Valid orders end up on the dead-letter topic                                    |
+| A UUID in braces or without hyphens is fine for Go's parser and invalid for Zod                    | The answers carry ids that the other services refuse                            |
+| The two Kafka clients divide partitions among instances in different ways by default               | The new instance cannot join the group of the old one at all                    |
+| `localeCompare` and a byte comparison sort `a_b` and `a-b` differently                             | Two instances lock the same two products in opposite order and block each other |
+| Node's Kafka client reads new messages only while no handler holds a partition                     | A retry inside the handler, harmless in Go, stops every partition in Node       |
 
-Two more were found only by running the tests against both: a timestamp without seconds, which my Go version accepted, and a field given twice, which it refused. The row with `localeCompare` led to a [change in the original](https://github.com/MichalSalek/ecommerce-order-platform/commit/989f5a3): the order of locks is part of the contract between instances, so it must not depend on a locale.
+The row with `localeCompare` was a fault of the original. With the version before the [fix](https://github.com/MichalSalek/ecommerce-order-platform/commit/989f5a3), test 6.2 ends with 66 deadlocks in a minute and 97 of 400 orders answered; now there are none. The order of locks is part of the contract between instances, so it must not depend on a locale.
+
+The damaged messages found what my own list had missed: a field given twice, where Go judged the first copy although only the last one counts, and a length limit that I had counted in the wrong unit. After the fixes the two agree on all 16 000 messages of the four seeds I ran.
 
 ## What stays the same
 
@@ -66,30 +68,62 @@ The design has no trace of a language in it, and it moved over sentence by sente
 
 **Checking input.** Zod describes an event in a few lines and TypeScript derives the type from them. In Go the type comes first and the rules are code, longer and more explicit. Neither compiler sees what arrives from Kafka.
 
-**Doing without.** The Go service is one file of 25 MB on an almost empty image, with 39 modules inside. The TypeScript one needs Node.js and 187 packages, but Nest and Prisma also gave it a Swagger page, SQL spans in the traces and a schema tool that the Go version does without.
+**Doing without.** The Go service is one file of 25 MB on an almost empty image, with 39 modules inside. The TypeScript one needs Node.js and about 170 packages, but Nest and Prisma also gave it a Swagger page, SQL spans in the traces and a schema tool that the Go version does without.
 
 ## What it costs
 
 <!-- results -->
+
+![Throughput, CPU time and memory](results/chart.en.svg)
+
+|                                              |              TypeScript |                      Go |
+| -------------------------------------------- | ----------------------: | ----------------------: |
+| Orders a second, 1 CPU                       |       **445** (411-463) |    **1590** (1569-1600) |
+| Orders a second, a quarter of a CPU          |       **120** (117-126) |       **398** (393-405) |
+| CPU time for one order                       | **1.86 ms** (1.83-1.93) | **0.62 ms** (0.62-0.62) |
+| Answer to an order at 200/s, median          |       **17 ms** (17-17) |       **53 ms** (53-54) |
+| Answer to an order at 200/s, 99th percentile |       **56 ms** (32-82) |    **104 ms** (104-104) |
+| CPU time for one order at 200/s              | **2.83 ms** (2.82-2.88) | **1.16 ms** (1.15-1.19) |
+| GET /stock at 1000/s, median                 |    **1.1 ms** (1.1-1.2) |    **1.2 ms** (1.2-1.2) |
+| GET /stock at 1000/s, 99th percentile        |    **2.5 ms** (2.5-4.1) |    **1.9 ms** (1.9-1.9) |
+| CPU time for one GET                         | **0.42 ms** (0.42-0.46) | **0.28 ms** (0.28-0.29) |
+| Peak memory under load                       |    **117 MB** (116-119) |       **24 MB** (24-25) |
+| Memory when idle                             |       **81 MB** (81-81) |          **5 MB** (5-5) |
+| From start to the first answer               | **1598 ms** (1551-1604) |    **305 ms** (299-322) |
+| Image size                                   |                  567 MB |                   40 MB |
+
+Median of 5 runs, in brackets the lowest and the highest. AMD Ryzen 9 5950X 16-Core Processor, 2026-12-23, raw data in [results/2026-12-23-1433.json](results/2026-12-23-1433.json).
+
 <!-- /results -->
 
 How to read this:
 
-- **The answers are equal, the bill is not.** The Go service does the same work with a fraction of the processor time and memory. With plenty of CPU this is invisible. With a quarter of a CPU, a common setting in a cluster, it decides how many instances you pay for.
-- **More speed did not mean faster answers.** Both versions look for new events to publish and then rest for 100 ms when there are none. The Go service finishes sooner, finds nothing left, and rests more often, so at a moderate load its answers can take longer. That is a property of the design, and changing the language does not repair it.
+- **The answers are equal, the bill is not.** The Go service does the same work with about a third of the processor time and a fraction of the memory. As long as both keep up, nobody outside sees a difference. At the limit it shows, with a whole CPU as well as with a quarter of one, a common setting in a cluster, and then it decides how many instances you pay for.
 - **This compares two stacks, not two languages.** The TypeScript service uses a framework and an ORM, the Go service neither. A bare Node.js version would sit somewhere in between.
+
+## What the measurement changed
+
+In the first measurement the faster service answered later. At 200 orders a second half of its answers took over 50 ms, three times as long as those of the TypeScript one.
+
+Both versions store an event in a table and publish it from there, and both looked at that table every 100 ms. The TypeScript service was busy enough to find something almost every time, so it hardly ever paused. The Go service was done early, found the table empty and slept while the next event came in. No language repairs that, because the pause was part of the design.
+
+Now the service looks at the table as soon as it has committed an event, and the pause remains only for events another process has left behind. The change is the same in [both](https://github.com/MichalSalek/ecommerce-order-platform/commit/d253966) [versions](https://github.com/MichalSalek/inventory-service-go/commit/6ea9fe5):
+
+<!-- relay -->
+
+<!-- /relay -->
 
 So the language was a detail for everybody who depends on the service, and a real choice for whoever runs it and pays for it.
 
 ## Run it yourself
 
-Requirements: Docker, Node.js 24, Go 1.27 for the load generator, and Linux for the measurements.
+Requirements: Docker and Node.js 24. The measurements also need Go 1.27 for the load generator, and Linux with 16 processor threads.
 
 ```bash
 npm ci
 npm run images           # builds every implementation from the commit in implementations.json
-npm run conformance      # both implementations, then both together
-npm run bench            # about 30 minutes on an idle machine
+npm run conformance      # every implementation, then every pair
+npm run bench            # about 45 minutes on an idle machine
 npm run report           # puts the newest results into the READMEs
 ```
 
