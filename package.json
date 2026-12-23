@@ -2,7 +2,9 @@
   "name": "one-service-many-languages",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=24" },
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "images": "node src/images.ts",
     "conformance": "node src/conformance.ts",

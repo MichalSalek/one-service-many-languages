@@ -1,6 +1,6 @@
-// Measures every implementation the same way and writes the raw numbers to results/<date>.json.
+// Measures every implementation the same way and writes the raw numbers to results/<date>-<time>.json.
 //
-//   npm run bench                 five runs of everything, about 30 minutes on an idle machine
+//   npm run bench                 five runs of everything, about 45 minutes on an idle machine
 //   npm run bench -- --runs 1     a quick look
 //   npm run bench -- --force      even when the machine is busy; such numbers are worth little
 //
@@ -174,7 +174,7 @@ const results = {
   runs: [] as Run[],
 }
 mkdirSync(new URL('../results/', import.meta.url), { recursive: true })
-const file = new URL(`../results/${results.date.slice(0, 10)}.json`, import.meta.url)
+const file = new URL(`../results/${results.date.slice(0, 16).replace('T', '-').replace(':', '')}.json`, import.meta.url)
 for (let run = 1; run <= RUNS; run++) {
   for (const scenario of chosen) {
     // Every other round starts with the other one, so neither always runs right after the other.

@@ -3,7 +3,7 @@
     "title": "TypeScript",
     "stack": "Node.js 24, NestJS, Prisma, librdkafka",
     "repository": "https://github.com/MichalSalek/ecommerce-order-platform",
-    "commit": "989f5a3d6b9d8b86a184aeb6e652bd3648b47de9",
+    "commit": "d25396641d32aa5ccacb75e920c1f0f0b6fce882",
     "service": { "target": "runtime", "args": { "APP": "inventory" } },
     "migrate": { "target": "migrate", "workdir": "/repo/apps/inventory" }
   },
@@ -11,7 +11,7 @@
     "title": "Go",
     "stack": "Go 1.27, net/http, pgx, franz-go",
     "repository": "https://github.com/MichalSalek/inventory-service-go",
-    "commit": "a2875c8f97483126ef1258be436d2352de8e32b7",
+    "commit": "87ea60eb9630a39e0aafc860fd65aaf137c0cd35",
     "service": {},
     "migrate": { "command": ["migrate"] }
   }

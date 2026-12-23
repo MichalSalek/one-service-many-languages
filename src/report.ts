@@ -1,4 +1,4 @@
-// Turns results/<date>.json into the table and the chart of the READMEs, so no number is typed by hand.
+// Turns results/<date>-<time>.json into the table and the chart of the READMEs, so no number is typed by hand.
 //
 //   npm run report                       the newest file
 //   npm run report -- results/x.json     a given one
@@ -14,7 +14,7 @@ interface Results {
 
 const root = new URL('../', import.meta.url)
 const newest = readdirSync(new URL('results/', root))
-  .filter((f) => /^\d{4}-\d\d-\d\d\.json$/.test(f))
+  .filter((f) => /^\d{4}-\d\d-\d\d-\d{4}\.json$/.test(f))
   .sort()
   .at(-1)
 const path = process.argv[2] ?? `results/${newest}`

@@ -17,7 +17,7 @@ implementation can open a database that another one has created.
 
 2.1 `PUT /stock/{sku}` with `{"available": n}` sets a level, `GET /stock/{sku}` reads it.
 2.2 An unknown product, route or method is a 404 with `statusCode` and `message` in JSON.
-2.3 A level is a whole number from 0 to 1000000, sent as `application/json`; anything else is a 400
+2.3 A level is a whole number from 0 to 1000000, also written as `7.0` or `1e3`, sent as `application/json`; anything else is a 400
 and changes nothing.
 2.4 Field names are matched literally: `Available` is not `available`.
 2.5 A SKU has at most 64 characters, a body at most 100 kB.
@@ -28,13 +28,16 @@ database does too and the consumer has joined its group.
 
 ## 3. Messages
 
-3.1 Accepted: unknown fields, a malformed `traceparent`, whole numbers written as `1.0` or `1e3`, a
+3.1 Accepted: unknown fields whatever is in them, a malformed `traceparent`, whole numbers written as `1.0` or `1e3`, a
 field given twice (the last one counts), white space around the message.
 3.2 Refused: whatever breaks the contract, from a missing price to a UUID without hyphens. The
 message goes to `orders.events.v1.dlq` at once and unchanged, with the reason in its headers.
 3.3 An answer has the envelope of the platform, a random UUID, a UTC timestamp with milliseconds and
 the headers `event-type` and `event-id`.
 3.4 The key is the order id, and its partition is the one Kafka's Java client would choose.
+3.5 Two implementations accept and refuse the same messages. The test makes up thousands of damaged
+ones and compares. Not specified: an event of another service on this topic, and text that is not
+valid Unicode in a field that is used.
 
 ## 4. Reservations
 

@@ -19,10 +19,10 @@ flowchart LR
     B --> P[usługa płatności<br/>TypeScript]
 ```
 
-| Wersja | Technologie | Kod |
-| --- | --- | --- |
+| Wersja     | Technologie                            | Kod                                                                                                                                                                                                            |
+| ---------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | TypeScript | Node.js 24, NestJS, Prisma, librdkafka | [apps/inventory](https://github.com/MichalSalek/ecommerce-order-platform/tree/main/apps/inventory) i [pakiety](https://github.com/MichalSalek/ecommerce-order-platform/tree/main/packages), z których korzysta |
-| Go | Go 1.27, net/http, pgx, franz-go | [inventory-service-go](https://github.com/MichalSalek/inventory-service-go) |
+| Go         | Go 1.27, net/http, pgx, franz-go       | [inventory-service-go](https://github.com/MichalSalek/inventory-service-go)                                                                                                                                    |
 
 ## Jak sprawdzam, czy obie wersje działają tak samo
 
@@ -36,15 +36,15 @@ Trzeci krok pokazuje, jak wygląda stopniowe przepisywanie usługi w praktyce, i
 
 Samo przepisanie kodu wymagało mniej pracy niż ustalenie, co oryginał gwarantował, choć nigdzie tego nie zapisano. Każdą z poniższych różnic łatwo przeoczyć w code review, a każda psuje działający system:
 
-| Różnica | Co by się stało |
-| --- | --- |
-| Pierwsza biblioteka JSON w Go nie rozróżnia wielkości liter w nazwach pól, a JavaScript rozróżnia | Jedna usługa przyjmuje wiadomość, którą druga odrzuca |
-| JavaScript uznaje `1.0` i `1e3` za liczby całkowite, a pole typu całkowitego w Go ich nie przyjmuje | Poprawne zamówienia trafiają na dead-letter topic |
-| Parser w Go przyjmuje UUID w nawiasach klamrowych albo bez myślników, a Zod go odrzuca | W bazie są identyfikatory, których inne usługi nie przeczytają |
-| Klienci Kafki domyślnie inaczej dzielą partycje między instancje | Nowa instancja w ogóle nie dołączy do grupy starej |
-| Klienci Kafki mogą inaczej liczyć hash klucza | Dwa zdarzenia jednego zamówienia trafiają na różne partycje i się wyprzedzają |
-| `localeCompare` i porównanie bajtów inaczej ustawiają `a-b` i `aa` | Dwie instancje blokują te same dwa produkty w odwrotnej kolejności i czekają na siebie nawzajem |
-| Klient Kafki w Node czyta nowe wiadomości tylko wtedy, gdy żadna partycja nie jest zajęta | Ponawianie wewnątrz handlera, nieszkodliwe w Go, w Node zatrzymuje wszystkie partycje |
+| Różnica                                                                                             | Co by się stało                                                                                 |
+| --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Pierwsza biblioteka JSON w Go nie rozróżnia wielkości liter w nazwach pól, a JavaScript rozróżnia   | Jedna usługa przyjmuje wiadomość, którą druga odrzuca                                           |
+| JavaScript uznaje `1.0` i `1e3` za liczby całkowite, a pole typu całkowitego w Go ich nie przyjmuje | Poprawne zamówienia trafiają na dead-letter topic                                               |
+| Parser w Go przyjmuje UUID w nawiasach klamrowych albo bez myślników, a Zod go odrzuca              | W bazie są identyfikatory, których inne usługi nie przeczytają                                  |
+| Klienci Kafki domyślnie inaczej dzielą partycje między instancje                                    | Nowa instancja w ogóle nie dołączy do grupy starej                                              |
+| Klienci Kafki mogą inaczej liczyć hash klucza                                                       | Dwa zdarzenia jednego zamówienia trafiają na różne partycje i się wyprzedzają                   |
+| `localeCompare` i porównanie bajtów inaczej ustawiają `a-b` i `aa`                                  | Dwie instancje blokują te same dwa produkty w odwrotnej kolejności i czekają na siebie nawzajem |
+| Klient Kafki w Node czyta nowe wiadomości tylko wtedy, gdy żadna partycja nie jest zajęta           | Ponawianie wewnątrz handlera, nieszkodliwe w Go, w Node zatrzymuje wszystkie partycje           |
 
 Dwie kolejne różnice wyszły dopiero po uruchomieniu testów na obu wersjach: znacznik czasu bez sekund, który moja wersja w Go przyjmowała, i pole podane dwa razy, które odrzucała. Wiersz o `localeCompare` skończył się [zmianą w oryginale](https://github.com/MichalSalek/ecommerce-order-platform/commit/989f5a3): kolejność blokad jest częścią umowy między instancjami, więc nie może zależeć od ustawień językowych.
 
@@ -52,13 +52,13 @@ Dwie kolejne różnice wyszły dopiero po uruchomieniu testów na obu wersjach: 
 
 Projekt rozwiązania nie zależy od języka, więc drugą wersję mogłem oprzeć na tych samych decyzjach:
 
-| Decyzja | TypeScript | Go |
-| --- | --- | --- |
-| Jeden warunkowy `UPDATE` na produkt, wszystko w jednej transakcji | [reservations.ts](https://github.com/MichalSalek/ecommerce-order-platform/blob/main/apps/inventory/src/reservations.ts) | [reservation.go](https://github.com/MichalSalek/inventory-service-go/blob/main/internal/reservation/reservation.go) |
-| Wiadomość jest zapamiętana w tej samej transakcji co jej skutek (inbox) | [inbox.ts](https://github.com/MichalSalek/ecommerce-order-platform/blob/main/packages/messaging/src/inbox.ts) | [outbox.go](https://github.com/MichalSalek/inventory-service-go/blob/main/internal/outbox/outbox.go) |
-| Zdarzenie zapisuje się razem ze zmianą, a wychodzi później, w kolejności (outbox) | [relay.ts](https://github.com/MichalSalek/ecommerce-order-platform/blob/main/packages/outbox/src/relay.ts) | [relay.go](https://github.com/MichalSalek/inventory-service-go/blob/main/internal/outbox/relay.go) |
-| W czasie awarii usługa czeka, a wiadomość, której nie da się przetworzyć, trafia na dead-letter topic | [transient.ts](https://github.com/MichalSalek/ecommerce-order-platform/blob/main/packages/messaging/src/transient.ts) | [postgres.go](https://github.com/MichalSalek/inventory-service-go/blob/main/internal/postgres/postgres.go) |
-| Przy zatrzymaniu usługa przestaje pobierać wiadomości, kończy rozpoczęte, wysyła zdarzenia i dopiero wtedy się wyłącza | [runtime.ts](https://github.com/MichalSalek/ecommerce-order-platform/blob/main/packages/outbox/src/runtime.ts) | [service.go](https://github.com/MichalSalek/inventory-service-go/blob/main/internal/service/service.go) |
+| Decyzja                                                                                                                | TypeScript                                                                                                              | Go                                                                                                                  |
+| ---------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Jeden warunkowy `UPDATE` na produkt, wszystko w jednej transakcji                                                      | [reservations.ts](https://github.com/MichalSalek/ecommerce-order-platform/blob/main/apps/inventory/src/reservations.ts) | [reservation.go](https://github.com/MichalSalek/inventory-service-go/blob/main/internal/reservation/reservation.go) |
+| Wiadomość jest zapamiętana w tej samej transakcji co jej skutek (inbox)                                                | [inbox.ts](https://github.com/MichalSalek/ecommerce-order-platform/blob/main/packages/messaging/src/inbox.ts)           | [outbox.go](https://github.com/MichalSalek/inventory-service-go/blob/main/internal/outbox/outbox.go)                |
+| Zdarzenie zapisuje się razem ze zmianą, a wychodzi później, w kolejności (outbox)                                      | [relay.ts](https://github.com/MichalSalek/ecommerce-order-platform/blob/main/packages/outbox/src/relay.ts)              | [relay.go](https://github.com/MichalSalek/inventory-service-go/blob/main/internal/outbox/relay.go)                  |
+| W czasie awarii usługa czeka, a wiadomość, której nie da się przetworzyć, trafia na dead-letter topic                  | [transient.ts](https://github.com/MichalSalek/ecommerce-order-platform/blob/main/packages/messaging/src/transient.ts)   | [postgres.go](https://github.com/MichalSalek/inventory-service-go/blob/main/internal/postgres/postgres.go)          |
+| Przy zatrzymaniu usługa przestaje pobierać wiadomości, kończy rozpoczęte, wysyła zdarzenia i dopiero wtedy się wyłącza | [runtime.ts](https://github.com/MichalSalek/ecommerce-order-platform/blob/main/packages/outbox/src/runtime.ts)          | [service.go](https://github.com/MichalSalek/inventory-service-go/blob/main/internal/service/service.go)             |
 
 ## Co zmienia język
 

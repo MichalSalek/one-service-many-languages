@@ -19,10 +19,10 @@ flowchart LR
     B --> P[payments service<br/>TypeScript]
 ```
 
-| Implementation | Built with | Source |
-| --- | --- | --- |
-| TypeScript | Node.js 24, NestJS, Prisma, librdkafka | [apps/inventory](https://github.com/MichalSalek/ecommerce-order-platform/tree/main/apps/inventory) and the [packages](https://github.com/MichalSalek/ecommerce-order-platform/tree/main/packages) it uses |
-| Go | Go 1.27, net/http, pgx, franz-go | [inventory-service-go](https://github.com/MichalSalek/inventory-service-go) |
+| Implementation | Built with                             | Source                                                                                                                                                                                                    |
+| -------------- | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| TypeScript     | Node.js 24, NestJS, Prisma, librdkafka | [apps/inventory](https://github.com/MichalSalek/ecommerce-order-platform/tree/main/apps/inventory) and the [packages](https://github.com/MichalSalek/ecommerce-order-platform/tree/main/packages) it uses |
+| Go             | Go 1.27, net/http, pgx, franz-go       | [inventory-service-go](https://github.com/MichalSalek/inventory-service-go)                                                                                                                               |
 
 ## How the sameness is checked
 
@@ -36,15 +36,15 @@ The third step is what a gradual rewrite looks like in practice, and it is the s
 
 Most of the work was not translating code. It was finding out what the original promised without saying so. Each of these passes a review and breaks a running system:
 
-| What differs | What it would have done |
-| --- | --- |
+| What differs                                                                            | What it would have done                                                         |
+| --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
 | Go's first JSON package matches field names without regard to case, JavaScript does not | One service accepts a message that the other one sends to the dead-letter topic |
-| JavaScript reads `1.0` and `1e3` as whole numbers, a Go integer field refuses them | Valid orders end up on the dead-letter topic |
-| A UUID in braces or without hyphens is fine for Go's parser and invalid for Zod | The database holds ids the other services cannot read |
-| Kafka clients choose different defaults for dividing partitions among instances | The new instance cannot join the group of the old one at all |
-| Kafka clients may hash a key differently | Two events of one order land on different partitions and overtake each other |
-| `localeCompare` and a byte comparison sort `a-b` and `aa` differently | Two instances lock the same two products in opposite order and block each other |
-| Node's Kafka client reads new messages only while no handler holds a partition | A retry inside the handler, harmless in Go, stops every partition in Node |
+| JavaScript reads `1.0` and `1e3` as whole numbers, a Go integer field refuses them      | Valid orders end up on the dead-letter topic                                    |
+| A UUID in braces or without hyphens is fine for Go's parser and invalid for Zod         | The database holds ids the other services cannot read                           |
+| Kafka clients choose different defaults for dividing partitions among instances         | The new instance cannot join the group of the old one at all                    |
+| Kafka clients may hash a key differently                                                | Two events of one order land on different partitions and overtake each other    |
+| `localeCompare` and a byte comparison sort `a-b` and `aa` differently                   | Two instances lock the same two products in opposite order and block each other |
+| Node's Kafka client reads new messages only while no handler holds a partition          | A retry inside the handler, harmless in Go, stops every partition in Node       |
 
 Two more were found only by running the tests against both: a timestamp without seconds, which my Go version accepted, and a field given twice, which it refused. The row with `localeCompare` led to a [change in the original](https://github.com/MichalSalek/ecommerce-order-platform/commit/989f5a3): the order of locks is part of the contract between instances, so it must not depend on a locale.
 
@@ -52,13 +52,13 @@ Two more were found only by running the tests against both: a timestamp without 
 
 The design has no trace of a language in it, and it moved over sentence by sentence:
 
-| Decision | TypeScript | Go |
-| --- | --- | --- |
-| One conditional `UPDATE` per product, all in one transaction | [reservations.ts](https://github.com/MichalSalek/ecommerce-order-platform/blob/main/apps/inventory/src/reservations.ts) | [reservation.go](https://github.com/MichalSalek/inventory-service-go/blob/main/internal/reservation/reservation.go) |
-| A message is remembered in the transaction of its effect (inbox) | [inbox.ts](https://github.com/MichalSalek/ecommerce-order-platform/blob/main/packages/messaging/src/inbox.ts) | [outbox.go](https://github.com/MichalSalek/inventory-service-go/blob/main/internal/outbox/outbox.go) |
-| An event is stored with the change and published afterwards, in order (outbox) | [relay.ts](https://github.com/MichalSalek/ecommerce-order-platform/blob/main/packages/outbox/src/relay.ts) | [relay.go](https://github.com/MichalSalek/inventory-service-go/blob/main/internal/outbox/relay.go) |
-| An outage is waited out, a hopeless message is put aside | [transient.ts](https://github.com/MichalSalek/ecommerce-order-platform/blob/main/packages/messaging/src/transient.ts) | [postgres.go](https://github.com/MichalSalek/inventory-service-go/blob/main/internal/postgres/postgres.go) |
-| Stop taking work, finish it, publish it, leave | [runtime.ts](https://github.com/MichalSalek/ecommerce-order-platform/blob/main/packages/outbox/src/runtime.ts) | [service.go](https://github.com/MichalSalek/inventory-service-go/blob/main/internal/service/service.go) |
+| Decision                                                                       | TypeScript                                                                                                              | Go                                                                                                                  |
+| ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| One conditional `UPDATE` per product, all in one transaction                   | [reservations.ts](https://github.com/MichalSalek/ecommerce-order-platform/blob/main/apps/inventory/src/reservations.ts) | [reservation.go](https://github.com/MichalSalek/inventory-service-go/blob/main/internal/reservation/reservation.go) |
+| A message is remembered in the transaction of its effect (inbox)               | [inbox.ts](https://github.com/MichalSalek/ecommerce-order-platform/blob/main/packages/messaging/src/inbox.ts)           | [outbox.go](https://github.com/MichalSalek/inventory-service-go/blob/main/internal/outbox/outbox.go)                |
+| An event is stored with the change and published afterwards, in order (outbox) | [relay.ts](https://github.com/MichalSalek/ecommerce-order-platform/blob/main/packages/outbox/src/relay.ts)              | [relay.go](https://github.com/MichalSalek/inventory-service-go/blob/main/internal/outbox/relay.go)                  |
+| An outage is waited out, a hopeless message is put aside                       | [transient.ts](https://github.com/MichalSalek/ecommerce-order-platform/blob/main/packages/messaging/src/transient.ts)   | [postgres.go](https://github.com/MichalSalek/inventory-service-go/blob/main/internal/postgres/postgres.go)          |
+| Stop taking work, finish it, publish it, leave                                 | [runtime.ts](https://github.com/MichalSalek/ecommerce-order-platform/blob/main/packages/outbox/src/runtime.ts)          | [service.go](https://github.com/MichalSalek/inventory-service-go/blob/main/internal/service/service.go)             |
 
 ## What a language changes
 

@@ -1,4 +1,4 @@
-// Runs conformance/service.test.ts against every implementation, and conformance/mixed.test.ts
+// Runs conformance/service.test.ts against every implementation, and the other two suites
 // against every pair of them.
 //
 //   npm run conformance            all
@@ -26,6 +26,7 @@ if (!only) {
   for (const [n, a] of implementations.entries())
     for (const b of implementations.slice(n + 1)) {
       console.log(`\n${a.title} and ${b.title} together`)
+      run('agreement.test.ts', { IMPLEMENTATIONS: `${a.id},${b.id}` })
       run('mixed.test.ts', { IMPLEMENTATIONS: `${a.id},${b.id}` })
     }
 }

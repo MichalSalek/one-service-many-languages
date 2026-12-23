@@ -51,7 +51,7 @@ after(async () => {
 })
 
 describe(`${first.title} and ${second.title} as one service`, () => {
-  it('6.1 share the partitions and sell exactly the stock', async () => {
+  it('6.1 share the partitions and sell exactly the stock', async (t) => {
     await setStock('shared', 300)
     const before = [await handled(one), await handled(other)]
     const orders = Array.from({ length: 600 }, () => placed(line('shared')))
@@ -62,17 +62,18 @@ describe(`${first.title} and ${second.title} as one service`, () => {
       shares.every((n) => n > 100),
       `messages handled by each: ${shares.join(' and ')}`,
     )
+    t.diagnostic(`handled by ${first.title}: ${shares[0]}, by ${second.title}: ${shares[1]}`)
     assert.deepEqual(decisions(orders), { 'InventoryReserved@1': 300, 'InventoryRejected@1': 300 })
     assert.equal(await stockOf('shared'), 0)
   })
 
   it('6.2 never wait for each other in a circle', async () => {
-    // Where a locale sorts these two differently from their bytes, two sides that disagree about
-    // the order would lock the rows crosswise.
+    // Sorted by a locale, a_b comes before a-b; sorted by bytes, after it. Two sides that disagree
+    // about the order would lock the rows crosswise.
+    await setStock('a_b', 1000)
     await setStock('a-b', 1000)
-    await setStock('aa', 1000)
     const orders = Array.from({ length: 400 }, (_, n) =>
-      n % 2 ? placed(line('a-b'), line('aa')) : placed(line('aa'), line('a-b')),
+      n % 2 ? placed(line('a-b'), line('a_b')) : placed(line('a_b'), line('a-b')),
     )
     await platform.send(...orders)
     await platform.answered(orders)

@@ -76,6 +76,17 @@ describe('HTTP', () => {
     assert.deepEqual(get.body, { sku: 'http-item', available: 7 })
     assert.equal(get.type, 'application/json; charset=utf-8')
   })
+  it('2.1 reads every spelling of a whole number that JSON allows', async () => {
+    for (const [text, available] of [
+      ['7.0', 7],
+      ['1e3', 1000],
+    ])
+      assert.deepEqual((await call('PUT', '/stock/http-item', `{"available":${text}}`)).body, {
+        sku: 'http-item',
+        available,
+      })
+    await call('PUT', '/stock/http-item', '{"available":7}')
+  })
   it('2.2 answers 404 for an unknown product and an unknown route', async () => {
     await refused(404, 'GET', '/stock/nothing-here')
     await refused(404, 'GET', '/nowhere')
@@ -140,6 +151,8 @@ describe('messages', () => {
       'whole number with an exponent': respell('"totalCents":1000', '"totalCents":1e3'),
       'the same field twice': respell('"totalCents":1000', '"totalCents":7,"totalCents":1000'),
       'spaces around': respell('{', '\n  {'),
+      'field of another event': change((e) => (e.payload.reason = 5)),
+      'broken text in an unknown field': respell('{', '{"colour":"\\ud800",'),
     }
     await platform.sendRaw(...Object.values(accepted))
     const missing = async () => {
@@ -163,6 +176,8 @@ describe('messages', () => {
         delete e.payload.orderId
       }),
       'timestamp without seconds': change((e) => (e.occurredAt = '2026-12-23T10:00Z')),
+      'timestamp with a short hour': change((e) => (e.occurredAt = '2026-12-23T9:00:00Z')),
+      'timestamp with a comma': change((e) => (e.occurredAt = '2026-12-23T10:00:00,5Z')),
       'timestamp with an offset': change((e) => (e.occurredAt = '2026-12-23T10:00:00+01:00')),
       'quantity of zero': change((e) => (e.payload.items[0].quantity = 0)),
       'quantity of eleven': change((e) => (e.payload.items[0].quantity = 11)),
