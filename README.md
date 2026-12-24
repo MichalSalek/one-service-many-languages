@@ -115,6 +115,8 @@ The damaged messages found two faults that the list of cases had missed: for a f
 - **Checking input.** Zod describes an event in a few lines, and TypeScript derives the type from them. In Go the type comes first and the rules are code, longer and more explicit. Neither compiler sees what arrives from Kafka.
 - **Dependencies.** The Go service is one binary of 25 MB with 39 modules inside. The TypeScript one needs Node.js and about 170 packages, but Nest and Prisma also gave it a Swagger page, SQL queries in the traces and a schema tool, which the Go version does without.
 
+Article with charts: [The same service in TypeScript and Go: measurements and pitfalls](https://michalsalek.com/blog/same-service-in-typescript-and-go/).
+
 ## What stays the same
 
 The design does not depend on the language, so the Go version keeps the same decisions:

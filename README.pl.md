@@ -115,6 +115,8 @@ Losowo zepsute wiadomości wykryły dwa błędy, których zabrakło na liście p
 - **Sprawdzanie danych.** Zod opisuje zdarzenie w kilku linijkach, a TypeScript wyprowadza z tego typ. W Go najpierw jest typ, a zasady są kodem, dłuższym i bardziej dosłownym. Żaden kompilator nie widzi tego, co przychodzi z Kafki.
 - **Zależności.** Usługa w Go to jeden plik binarny o rozmiarze 25 MB, z 39 modułami w środku. Wersja w TypeScripcie potrzebuje Node.js i około 170 pakietów, ale Nest i Prisma dały jej też stronę Swagger, zapytania SQL w trace'ach i narzędzie do schematu bazy, z których wersja w Go zrezygnowała.
 
+Artykuł z wykresami: [Ta sama usługa w TypeScripcie i w Go: pomiary i pułapki](https://michalsalek.com/pl/blog/same-service-in-typescript-and-go/).
+
 ## Co się nie zmienia
 
 Architektura nie zależy od języka, więc wersja w Go opiera się na tych samych decyzjach:
