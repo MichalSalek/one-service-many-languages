@@ -15,7 +15,7 @@ Chodzi o usługę magazynową z projektu [ecommerce-order-platform](https://gith
 | TypeScript | Node.js 24, NestJS, Prisma, librdkafka | [apps/inventory](https://github.com/MichalSalek/ecommerce-order-platform/tree/main/apps/inventory) i [pakiety](https://github.com/MichalSalek/ecommerce-order-platform/tree/main/packages), z których korzysta |
 | Go         | Go 1.27, net/http, pgx, franz-go       | [inventory-service-go](https://github.com/MichalSalek/inventory-service-go/blob/main/README.pl.md)                                                                                                             |
 
-Obie wersje napisali agenci kodujący według moich wymagań. To projekt do portfolio, nieużywany na produkcji.
+Obie wersje napisali agenci kodujący według moich wymagań.
 
 ## Ile to kosztuje
 
@@ -147,7 +147,7 @@ npm run report           # wpisuje najnowsze wyniki do plików README
 
 ## Ograniczenia
 
-- Jeden komputer, jeden PostgreSQL, jeden broker Kafki, wszystko w kontenerach. Liczby porównują wersje między sobą i nic nie mówią o systemie produkcyjnym.
+- Jeden komputer, jeden PostgreSQL, jeden broker Kafki, wszystko w kontenerach.
 - Każda część ma własne rdzenie procesora: dwa wątki dla usługi, z limitem jednego procesora albo jego ćwierci, a reszta dla bazy, brokera i generatora ruchu.
 - Pomiar zaczyna się tylko na nieobciążonym komputerze i jest powtarzany, jeśli pod koniec komputer był zajęty czymś innym. Krótkie obciążenie w środku pomiaru może jednak wpłynąć na wynik, dlatego obok mediany podaję wynik najniższy i najwyższy.
 

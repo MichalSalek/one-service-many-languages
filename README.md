@@ -15,7 +15,7 @@ The service is the inventory of [ecommerce-order-platform](https://github.com/Mi
 | TypeScript     | Node.js 24, NestJS, Prisma, librdkafka | [apps/inventory](https://github.com/MichalSalek/ecommerce-order-platform/tree/main/apps/inventory) and the [packages](https://github.com/MichalSalek/ecommerce-order-platform/tree/main/packages) it uses |
 | Go             | Go 1.27, net/http, pgx, franz-go       | [inventory-service-go](https://github.com/MichalSalek/inventory-service-go)                                                                                                                               |
 
-Coding agents wrote both implementations to my requirements. It is a portfolio project and runs nowhere in production.
+Coding agents wrote both implementations to my requirements.
 
 ## What it costs
 
@@ -147,7 +147,7 @@ npm run report           # puts the newest results into the READMEs
 
 ## Limits
 
-- One machine, one PostgreSQL, one Kafka broker, everything in containers. The numbers compare the versions with each other and say nothing about a production system.
+- One machine, one PostgreSQL, one Kafka broker, everything in containers.
 - Each part has its own processor cores: two threads for the service, limited to one CPU or a quarter of one, and the rest for the database, the broker and the load generator.
 - A run starts only on an idle machine and is repeated if the machine was busy at its end. A short disturbance in the middle can still affect a result, which is why the lowest and the highest one stand next to the median.
 
